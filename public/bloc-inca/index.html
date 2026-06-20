@@ -92,6 +92,7 @@ body{font-family:Georgia,'Times New Roman',serif;background:#110a03;color:#f0dfc
 .bcell.adj  {background:#191008;border:1px solid #5a4020}
 .bcell.adj::after{content:'';position:absolute;width:60%;height:60%;
                    border:2px solid rgba(255,255,255,.8);border-radius:50%;pointer-events:none}
+.bcell.covered{opacity:.22;pointer-events:none}
 
 /* LÉGENDE DES ÉTAGES */
 .floor-legend{display:flex;gap:12px;justify-content:center;margin-bottom:10px;font-size:.7em;color:#907050}
@@ -314,7 +315,7 @@ const TRANSLATIONS={
     col_brown:'Marron', col_purple:'Violet', col_lgreen:'Vert clair',
     col_red:'Rouge', col_dgreen:'Vert foncé', col_blue:'Bleu',
     rules_title:'Règles de génération',
-    help:`<div class="rule rule-colors"><div class="li"><div class="ls" style="background:#8B5E3C"></div>Marron</div><div class="li"><div class="ls" style="background:#9B59B6"></div>Violet</div><div class="li"><div class="ls" style="background:#82E0AA"></div>Vert clair</div><div class="li"><div class="ls" style="background:#E74C3C"></div>Rouge</div><div class="li"><div class="ls" style="background:#1E8449"></div>Vert foncé</div><div class="li"><div class="ls" style="background:#2980B9"></div>Bleu</div></div><div class="rule">Palette → cliquer un bloc puis un emplacement pour le placer. Les cellules masquées ne sont pas jouables.</div><div class="rule"><strong>Couleur pleine</strong> → couleur exacte de cette cellule</div><div class="rule"><strong>✕</strong> → couleur exclue de cette cellule</div><div class="rule"><strong>Diagonale</strong> → l'une ou l'autre des deux couleurs</div><div class="rule"><strong>A / B / C</strong> → même couleur inconnue sur tous les étages</div><div class="rule"><strong>⊙</strong> → les cellules adjacentes ont la même couleur</div>`,
+    help:`<div class="rule rule-colors"><div class="li"><div class="ls" style="background:#8B5E3C"></div>Marron</div><div class="li"><div class="ls" style="background:#9B59B6"></div>Violet</div><div class="li"><div class="ls" style="background:#82E0AA"></div>Vert clair</div><div class="li"><div class="ls" style="background:#E74C3C"></div>Rouge</div><div class="li"><div class="ls" style="background:#1E8449"></div>Vert foncé</div><div class="li"><div class="ls" style="background:#2980B9"></div>Bleu</div></div><div class="rule">Palette → cliquer un bloc puis un emplacement pour le placer. Les cellules grisées sont recouvertes par un étage supérieur.</div><div class="rule"><strong>Couleur pleine</strong> → couleur exacte de cette cellule</div><div class="rule"><strong>✕</strong> → couleur exclue de cette cellule</div><div class="rule"><strong>Diagonale</strong> → l'une ou l'autre des deux couleurs</div><div class="rule"><strong>A / B / C</strong> → même couleur inconnue sur tous les étages</div><div class="rule"><strong>⊙</strong> → les cellules adjacentes ont la même couleur</div>`,
     gen_busy:'Génération du niveau…',
     gen_fail:'Disposition impossible, réessayez.',
     gen_ready:(n,c)=>`Niveau prêt ! Placez les ${n} blocs visibles. ${c} cellules révélées.`,
@@ -340,7 +341,7 @@ const TRANSLATIONS={
     col_brown:'Brown', col_purple:'Purple', col_lgreen:'Light green',
     col_red:'Red', col_dgreen:'Dark green', col_blue:'Blue',
     rules_title:'Generation Rules',
-    help:`<div class="rule rule-colors"><div class="li"><div class="ls" style="background:#8B5E3C"></div>Brown</div><div class="li"><div class="ls" style="background:#9B59B6"></div>Purple</div><div class="li"><div class="ls" style="background:#82E0AA"></div>Light green</div><div class="li"><div class="ls" style="background:#E74C3C"></div>Red</div><div class="li"><div class="ls" style="background:#1E8449"></div>Dark green</div><div class="li"><div class="ls" style="background:#2980B9"></div>Blue</div></div><div class="rule">Palette → click a block then a slot to place it. Hidden tiles are not playable.</div><div class="rule"><strong>Solid color</strong> → exact color of this cell</div><div class="rule"><strong>✕</strong> → this color is excluded from this cell</div><div class="rule"><strong>Diagonal</strong> → one or the other of two colors</div><div class="rule"><strong>A / B / C</strong> → same unknown color across all floors</div><div class="rule"><strong>⊙</strong> → adjacent cells share the same color</div>`,
+    help:`<div class="rule rule-colors"><div class="li"><div class="ls" style="background:#8B5E3C"></div>Brown</div><div class="li"><div class="ls" style="background:#9B59B6"></div>Purple</div><div class="li"><div class="ls" style="background:#82E0AA"></div>Light green</div><div class="li"><div class="ls" style="background:#E74C3C"></div>Red</div><div class="li"><div class="ls" style="background:#1E8449"></div>Dark green</div><div class="li"><div class="ls" style="background:#2980B9"></div>Blue</div></div><div class="rule">Palette → click a block then a slot to place it. Greyed-out cells are covered by a higher floor.</div><div class="rule"><strong>Solid color</strong> → exact color of this cell</div><div class="rule"><strong>✕</strong> → this color is excluded from this cell</div><div class="rule"><strong>Diagonal</strong> → one or the other of two colors</div><div class="rule"><strong>A / B / C</strong> → same unknown color across all floors</div><div class="rule"><strong>⊙</strong> → adjacent cells share the same color</div>`,
     gen_busy:'Generating level…',
     gen_fail:'Layout impossible, try again.',
     gen_ready:(n,c)=>`Ready! Place the ${n} visible blocks. ${c} cells revealed.`,
@@ -414,6 +415,8 @@ const F2=[
 const FLOOR_BLOCKS={0:F0,1:F1,2:F2};
 const BMAP={};
 [...F0,...F1,...F2].forEach(b=>BMAP[b.id]=b);
+// Pool de blocs dynamique par niveau (F1/F2 dérivés des coins F0)
+let levelFloorBlocks={0:F0,1:[],2:[]};
 
 // Paires de cellules mitoyennes entre blocs adjacents (dr,dc) → [[ci_i, ci_j],…]
 const TOUCH={
@@ -468,23 +471,45 @@ function growShape(count,pool=null){
 }
 
 function makeLayout(diff='medium'){
-  // Nombre de blocs par étage selon la difficulté
+  // F1 straddle : un bloc F1(r,c) repose sur les 4 coins F0(r,c),(r,c+1),(r+1,c),(r+1,c+1)
+  // F2 straddle : idem F1 comme base
   const cfg={
-    easy:  {nf0:[4,5,6],  nf1:[0,1,2],  nf2:[0]    },
-    medium:{nf0:[7,8,9],  nf1:[2,3,4],  nf2:[0,1,2]},
-    hard:  {nf0:[9],      nf1:[3,4],    nf2:[2,3]  },
-    maitre:{nf0:[9],      nf1:[4],      nf2:[3]    },
-  }[diff]||{nf0:[9],nf1:[3,4],nf2:[2,3]};
+    easy:  {nf0:[4,5,6], nf1:[0,1],   nf2:[0]  },
+    medium:{nf0:[7,8,9], nf1:[1,2,3], nf2:[0,1]},
+    hard:  {nf0:[9],     nf1:[2,3,4], nf2:[1,2]},
+    maitre:{nf0:[9],     nf1:[4],     nf2:[2]  },
+  }[diff]||{nf0:[9],nf1:[3],nf2:[1]};
   const pick=a=>a[0|Math.random()*a.length];
 
-  for(let a=0;a<200;a++){
+  for(let a=0;a<400;a++){
     const nf0=pick(cfg.nf0);
-    const nf1=Math.min(pick(cfg.nf1),nf0-1);    // F1 ⊆ F0, laisse au moins 1 F0 visible
-    const nf2=Math.min(pick(cfg.nf2),nf1);       // F2 ⊆ F1
-
     const f0=growShape(nf0);if(!f0) continue;
-    const f1=nf1>0?growShape(nf1,f0):[];if(nf1>0&&!f1) continue;
-    const f2=nf2>0?growShape(nf2,f1):[];if(nf2>0&&!f2) continue;
+
+    // Positions straddle F1 valides : les 4 voisins F0 doivent exister
+    const f0Set=new Set(f0.map(p=>`${p[0]},${p[1]}`));
+    const validF1=[];
+    f0.forEach(([r,c])=>{
+      if(f0Set.has(`${r},${c}`)&&f0Set.has(`${r},${c+1}`)&&
+         f0Set.has(`${r+1},${c}`)&&f0Set.has(`${r+1},${c+1}`)&&
+         !validF1.some(p=>p[0]===r&&p[1]===c)) validF1.push([r,c]);
+    });
+
+    const nf1=Math.min(pick(cfg.nf1),validF1.length);
+    const f1=nf1>0?growShape(nf1,validF1):[];
+    if(nf1>0&&!f1) continue;
+
+    // Positions straddle F2 valides : les 4 voisins F1 doivent exister
+    const f1Set=new Set(f1.map(p=>`${p[0]},${p[1]}`));
+    const validF2=[];
+    f1.forEach(([r,c])=>{
+      if(f1Set.has(`${r},${c}`)&&f1Set.has(`${r},${c+1}`)&&
+         f1Set.has(`${r+1},${c}`)&&f1Set.has(`${r+1},${c+1}`)&&
+         !validF2.some(p=>p[0]===r&&p[1]===c)) validF2.push([r,c]);
+    });
+
+    const nf2=Math.min(pick(cfg.nf2),validF2.length);
+    const f2=nf2>0?growShape(nf2,validF2):[];
+    if(nf2>0&&!f2) continue;
 
     const rs=f0.map(p=>p[0]),cs=f0.map(p=>p[1]);
     const h=Math.max(...rs)-Math.min(...rs)+1,w=Math.max(...cs)-Math.min(...cs)+1;
@@ -497,14 +522,61 @@ function makeLayout(diff='medium'){
 }
 
 // ── ASSIGNATION ──────────────────────────────────────────────────────────────
+// Règle physique : un bloc F1(r,c) repose sur les 4 coins des blocs F0 voisins.
+// Ses couleurs sont impérativement égales aux couleurs des coins qui le supportent :
+//   TL[0] = F0(r,c).BR[3]   TR[1] = F0(r,c+1).BL[2]
+//   BL[2] = F0(r+1,c).TR[1] BR[3] = F0(r+1,c+1).TL[0]
+// Idem F2 sur F1.
 function makeAssignment(layout){
-  const b0=shuffle(F0),b1=shuffle(F1),b2=shuffle(F2);
-  const mk=(pos,block,fl)=>{const rot=0|Math.random()*4;return{fl,pos,block,rot,c:rotateBlock(block.c,rot)};};
-  return[
-    ...layout.f0.map((pos,i)=>mk(pos,b0[i],0)),
-    ...layout.f1.map((pos,i)=>mk(pos,b1[i],1)),
-    ...layout.f2.map((pos,i)=>mk(pos,b2[i],2)),
-  ];
+  if(layout.f0.length>F0.length) return null;
+  const f0Sh=shuffle(F0);
+  const asgnMap={};
+
+  // Étage 0 : blocs fixes avec rotation aléatoire
+  layout.f0.forEach((pos,i)=>{
+    const rot=0|Math.random()*4;
+    const block=f0Sh[i];
+    asgnMap[`0,${pos[0]},${pos[1]}`]={block,rot,c:rotateBlock(block.c,rot)};
+  });
+
+  // Étage 1 : couleurs dérivées des coins F0
+  const dynF1=[];
+  for(const [r,c] of layout.f1){
+    const a00=asgnMap[`0,${r},${c}`]?.c;
+    const a01=asgnMap[`0,${r},${c+1}`]?.c;
+    const a10=asgnMap[`0,${r+1},${c}`]?.c;
+    const a11=asgnMap[`0,${r+1},${c+1}`]?.c;
+    if(!a00||!a01||!a10||!a11) return null;
+    const colors=[a00[3],a01[2],a10[1],a11[0]]; // [TL,TR,BL,BR]
+    const block={id:`F1-${r}-${c}`,f:1,c:colors};
+    dynF1.push(block);
+    asgnMap[`1,${r},${c}`]={block,rot:0,c:colors};
+  }
+
+  // Étage 2 : couleurs dérivées des coins F1
+  const dynF2=[];
+  for(const [r,c] of layout.f2){
+    const a00=asgnMap[`1,${r},${c}`]?.c;
+    const a01=asgnMap[`1,${r},${c+1}`]?.c;
+    const a10=asgnMap[`1,${r+1},${c}`]?.c;
+    const a11=asgnMap[`1,${r+1},${c+1}`]?.c;
+    if(!a00||!a01||!a10||!a11) return null;
+    const colors=[a00[3],a01[2],a10[1],a11[0]];
+    const block={id:`F2-${r}-${c}`,f:2,c:colors};
+    dynF2.push(block);
+    asgnMap[`2,${r},${c}`]={block,rot:0,c:colors};
+  }
+
+  // Mise à jour du pool de blocs dynamique et de BMAP
+  levelFloorBlocks={0:F0,1:dynF1,2:dynF2};
+  dynF1.forEach(b=>BMAP[b.id]=b);
+  dynF2.forEach(b=>BMAP[b.id]=b);
+
+  const result=[];
+  layout.f0.forEach(pos=>{const a=asgnMap[`0,${pos[0]},${pos[1]}`];result.push({fl:0,pos,block:a.block,rot:a.rot,c:a.c});});
+  layout.f1.forEach(pos=>{const a=asgnMap[`1,${pos[0]},${pos[1]}`];result.push({fl:1,pos,block:a.block,rot:a.rot,c:a.c});});
+  layout.f2.forEach(pos=>{const a=asgnMap[`2,${pos[0]},${pos[1]}`];result.push({fl:2,pos,block:a.block,rot:a.rot,c:a.c});});
+  return result;
 }
 
 // ── POSITIONS VISIBLES ───────────────────────────────────────────────────────
@@ -512,21 +584,41 @@ function makeAssignment(layout){
 // • Étage 0 visible si aucun bloc étage 1 ne l'occupe
 // • Étage 1 visible si aucun bloc étage 2 ne l'occupe
 // • Étage 2 toujours visible (sommet)
+// Tous les blocs sont jouables (y compris ceux sous d'autres étages)
 function getVisible(layout){
+  return{visF0:layout.f0,visF1:layout.f1,visF2:layout.f2};
+}
+
+// Retourne : clé 'fl,r,c' → Set des indices de cellules recouvertes par l'étage supérieur
+// F1(r,c) recouvre : F0(r,c)[3]=BR, F0(r,c+1)[2]=BL, F0(r+1,c)[1]=TR, F0(r+1,c+1)[0]=TL
+function getCovered(layout){
+  const cov={};
   const f1Set=new Set(layout.f1.map(p=>`${p[0]},${p[1]}`));
   const f2Set=new Set(layout.f2.map(p=>`${p[0]},${p[1]}`));
-  return{
-    visF0:layout.f0.filter(p=>!f1Set.has(`${p[0]},${p[1]}`)),
-    visF1:layout.f1.filter(p=>!f2Set.has(`${p[0]},${p[1]}`)),
-    visF2:layout.f2,
-  };
+  layout.f0.forEach(([R,C])=>{
+    const s=new Set();
+    if(f1Set.has(`${R},${C}`))     s.add(3); // BR recouvert par F1(R,C)
+    if(f1Set.has(`${R},${C-1}`))   s.add(2); // BL recouvert par F1(R,C-1)
+    if(f1Set.has(`${R-1},${C}`))   s.add(1); // TR recouvert par F1(R-1,C)
+    if(f1Set.has(`${R-1},${C-1}`)) s.add(0); // TL recouvert par F1(R-1,C-1)
+    if(s.size) cov[`0,${R},${C}`]=s;
+  });
+  layout.f1.forEach(([R,C])=>{
+    const s=new Set();
+    if(f2Set.has(`${R},${C}`))     s.add(3);
+    if(f2Set.has(`${R},${C-1}`))   s.add(2);
+    if(f2Set.has(`${R-1},${C}`))   s.add(1);
+    if(f2Set.has(`${R-1},${C-1}`)) s.add(0);
+    if(s.size) cov[`1,${R},${C}`]=s;
+  });
+  return cov;
 }
 
 // ── SOLVEUR ──────────────────────────────────────────────────────────────────
 const MAX_NODES=200000;
 
 function solveFloor(floorIdx,positions,clues,maxS=2){
-  const blocks=FLOOR_BLOCKS[floorIdx],n=positions.length;
+  const blocks=levelFloorBlocks[floorIdx],n=positions.length;
 
   // Pré-calcul des (bloc, rotation, couleurs tournées) valides par position
   // Contraintes locales : exact / not / two
@@ -597,7 +689,7 @@ function countInitialForced(layout,clues){
   let forced=0;
   [[0,visF0],[1,visF1],[2,visF2]].forEach(([fl,vis])=>{
     if(!vis.length) return;
-    const blocks=FLOOR_BLOCKS[fl];
+    const blocks=levelFloorBlocks[fl];
     vis.forEach(pos=>{
       const pc=clues.filter(cl=>cl.fl===fl&&cl.pos[0]===pos[0]&&cl.pos[1]===pos[1]);
       let compatCount=0;
@@ -624,8 +716,9 @@ function countInitialForced(layout,clues){
 // + très peu d'indices de couleur exacte ("ancres").
 function genClues(layout,assignment,difficulty){
   const {visF0,visF1,visF2}=getVisible(layout);
+  const covered=getCovered(layout);
 
-  // Construire les indices exacts pour les blocs visibles seulement
+  // Construire les indices exacts — seulement pour les cellules non recouvertes
   const visPairs=[
     ...visF0.map(p=>({fl:0,pos:p})),
     ...visF1.map(p=>({fl:1,pos:p})),
@@ -635,7 +728,11 @@ function genClues(layout,assignment,difficulty){
   for(const {fl,pos} of visPairs){
     const s=assignment.find(a=>a.fl===fl&&a.pos[0]===pos[0]&&a.pos[1]===pos[1]);
     if(!s) continue;
-    for(let ci=0;ci<4;ci++) allExact.push({type:'exact',fl,pos,ci,color:s.c[ci]});
+    const covSet=covered[`${fl},${pos[0]},${pos[1]}`]||new Set();
+    for(let ci=0;ci<4;ci++){
+      if(covSet.has(ci)) continue; // cellule recouverte : pas d'indice direct
+      allExact.push({type:'exact',fl,pos,ci,color:s.c[ci]});
+    }
   }
 
   // Carte globale couleur → lettre (couleurs apparaissant 2+ fois, tous étages confondus)
@@ -791,6 +888,7 @@ function addTwoColor(clues,visF0,visF1,visF2){
 function addNotClues(clues,visF0,visF1,visF2,assignment){
   const result=[...clues];
   const allC=Object.keys(COL);
+  const coveredMap=getCovered(layout);
   const visPairs=[
     ...visF0.map(p=>({fl:0,pos:p})),
     ...visF1.map(p=>({fl:1,pos:p})),
@@ -800,9 +898,11 @@ function addNotClues(clues,visF0,visF1,visF2,assignment){
   let added=0;
   for(const {fl,pos} of shuffle(visPairs)){
     if(added>=5) break;
-    const blocks=FLOOR_BLOCKS[fl];
+    const blocks=levelFloorBlocks[fl];
+    const covSet=coveredMap[`${fl},${pos[0]},${pos[1]}`]||new Set();
     for(const ci of shuffle([0,1,2,3])){
       if(added>=5) break;
+      if(covSet.has(ci)) continue; // pas d'indice sur cellule recouverte
       if(revealed.has(`${fl},${pos[0]},${pos[1]},${ci}`)) continue;
       const posClues=result.filter(cl=>cl.fl===fl&&cl.pos[0]===pos[0]&&cl.pos[1]===pos[1]);
       const possible=new Set();
@@ -850,8 +950,7 @@ function generate(){
     selBlock=null;selRot=0;placed={};placedRot={};
     document.querySelectorAll('.bslot').forEach(e=>e.classList.remove('ok','bad'));
     renderAll();
-    const {visF0,visF1,visF2}=getVisible(layout);
-    const vTotal=visF0.length+visF1.length+visF2.length;
+    const vTotal=layout.f0.length+layout.f1.length+layout.f2.length;
     const forced=countInitialForced(layout,clues);
     lastDiff=diff; lastForced=forced;
     refreshCardTitle();
@@ -861,9 +960,9 @@ function generate(){
 }
 
 // ── RENDU ────────────────────────────────────────────────────────────────────
-// Décalage vertical par étage pour l'effet 3D :
-// étage 2 = plus haut visuellement (décalage 0), étage 0 = plus bas (décalage 2×ELEV)
-const BS=88,ELEV=8;
+// F0 à la base. F1 décalé d'une demi-case en x et surélevé. F2 encore plus.
+// LIFT = élévation visuelle par étage (px). BS = taille d'un bloc (px).
+const BS=80,LIFT=24;
 
 function renderGrid(){
   const g=document.getElementById('grid');
@@ -872,38 +971,39 @@ function renderGrid(){
 
   const maxR=Math.max(...layout.f0.map(p=>p[0]));
   const maxC=Math.max(...layout.f0.map(p=>p[1]));
-  // Largeur fixe basée sur la grille F0 ; hauteur augmentée pour accueillir l'effet 3D
-  g.style.width=`${(maxC+1)*BS}px`;
-  g.style.height=`${(maxR+1)*BS+ELEV*2}px`;
+  // BASE_TOP : espace en haut du conteneur pour que F2 (top=0) ne soit pas coupé
+  const numFloors=layout.f2.length?3:layout.f1.length?2:1;
+  const BASE_TOP=(numFloors-1)*LIFT;
+  g.style.width=`${(maxC+1)*BS+BS}px`;          // largeur extra pour blocs décalés
+  g.style.height=`${(maxR+1)*BS+BASE_TOP+16}px`; // hauteur + marges
+  g.style.position='relative';
 
-  const f1Set=new Set(layout.f1.map(p=>`${p[0]},${p[1]}`));
-  const f2Set=new Set(layout.f2.map(p=>`${p[0]},${p[1]}`));
+  const covered=getCovered(layout);
 
-  // Pour chaque position F0, déterminer l'étage le plus haut
-  for(const [r0,c0] of layout.f0){
-    const k=`${r0},${c0}`;
-    const fl=f2Set.has(k)?2:f1Set.has(k)?1:0;
-
-    const sid=`slot-${fl}-${r0}-${c0}`;
+  function addSlot(fl,r,c,posL,posT){
+    const sid=`slot-${fl}-${r}-${c}`;
     const div=document.createElement('div');
     div.className=`bslot f${fl}`;
     div.id=sid;
-    div.style.left=`${c0*BS}px`;
-    // Décalage vertical : étage 2 = top=r*BS (le plus haut), étage 0 = r*BS+16 (le plus bas)
-    div.style.top=`${r0*BS+ELEV*(2-fl)}px`;
-    div.dataset.fl=fl;div.dataset.r=r0;div.dataset.c=c0;
+    div.style.left=`${posL}px`;
+    div.style.top=`${posT}px`;
+    div.style.zIndex=fl+1; // étages supérieurs par-dessus
+    div.dataset.fl=fl;div.dataset.r=r;div.dataset.c=c;
 
     const pid=placed[sid];
     const pbRaw=pid?BMAP[pid]:null;
     const pbColors=pbRaw?rotateBlock(pbRaw.c,placedRot[sid]||0):null;
+    const covSet=covered[`${fl},${r},${c}`]||new Set();
 
     for(let ci=0;ci<4;ci++){
       const cell=document.createElement('div');
       cell.className='bcell';
+      const isCov=covSet.has(ci);
+      if(isCov) cell.classList.add('covered');
       if(pbColors){
         cell.style.background=COL[pbColors[ci]];
-      } else {
-        const cl=clues?clues.find(x=>x.fl===fl&&x.pos[0]===r0&&x.pos[1]===c0&&x.ci===ci):null;
+      } else if(!isCov){
+        const cl=clues?clues.find(x=>x.fl===fl&&x.pos[0]===r&&x.pos[1]===c&&x.ci===ci):null;
         if(cl){
           switch(cl.type){
             case 'exact':  cell.style.background=COL[cl.color]; break;
@@ -915,13 +1015,30 @@ function renderGrid(){
         } else {
           cell.classList.add('noclue');
         }
+      } else {
+        cell.classList.add('noclue'); // cellule recouverte non posée = grisée
       }
       div.appendChild(cell);
     }
 
-    div.addEventListener('click',()=>clickSlot(fl,r0,c0));
+    div.addEventListener('click',()=>clickSlot(fl,r,c));
     g.appendChild(div);
   }
+
+  // F0 : position de base (poussé vers le bas par BASE_TOP)
+  layout.f0.forEach(([r,c])=>{
+    addSlot(0,r,c, c*BS, r*BS+BASE_TOP);
+  });
+
+  // F1 straddle : décalé de +BS/2 en x, surélevé de LIFT en y
+  layout.f1.forEach(([r,c])=>{
+    addSlot(1,r,c, c*BS+BS/2, r*BS+BASE_TOP-LIFT);
+  });
+
+  // F2 straddle : décalé de +BS en x, surélevé de 2×LIFT en y
+  layout.f2.forEach(([r,c])=>{
+    addSlot(2,r,c, c*BS+BS, r*BS+BASE_TOP-2*LIFT);
+  });
 }
 
 function renderPalette(){
@@ -943,7 +1060,7 @@ function renderPalette(){
     cont.innerHTML='';
 
     const usedInFloor=[];
-    FLOOR_BLOCKS[f].forEach(block=>{
+    levelFloorBlocks[f].forEach(block=>{
       if(solution&&!usedBlockIds.has(block.id)) return;
       usedInFloor.push(block);
       const div=document.createElement('div');
@@ -1094,17 +1211,11 @@ function clickSlot(fl,r,c){
 }
 
 // ── VÉRIFIER ─────────────────────────────────────────────────────────────────
-// On vérifie uniquement les blocs VISIBLES (les tuiles masquées ne comptent pas).
 function check(){
   if(!solution||!layout) return;
-  const {visF0,visF1,visF2}=getVisible(layout);
-  const visSlots=[
-    ...visF0.map(p=>({fl:0,r:p[0],c:p[1]})),
-    ...visF1.map(p=>({fl:1,r:p[0],c:p[1]})),
-    ...visF2.map(p=>({fl:2,r:p[0],c:p[1]})),
-  ];
+  const allSlots=solution.map(({fl,pos})=>({fl,r:pos[0],c:pos[1]}));
   let ok=0;
-  visSlots.forEach(({fl,r,c})=>{
+  allSlots.forEach(({fl,r,c})=>{
     const sid=`slot-${fl}-${r}-${c}`;
     const el=document.getElementById(sid);if(!el) return;
     el.classList.remove('ok','bad');
@@ -1113,26 +1224,17 @@ function check(){
     if(pid&&sol&&pid===sol.block.id&&(placedRot[sid]||0)===sol.rot){el.classList.add('ok');ok++}
     else if(pid) el.classList.add('bad');
   });
-  if(ok===visSlots.length) stat(T().check_win(ok,visSlots.length),'#4cff4c');
-  else stat(T().check_partial(ok,visSlots.length),'#ffaa44');
+  if(ok===allSlots.length) stat(T().check_win(ok,allSlots.length),'#4cff4c');
+  else stat(T().check_partial(ok,allSlots.length),'#ffaa44');
 }
 
 // ── RÉVÉLER ──────────────────────────────────────────────────────────────────
 function reveal(){
   if(!solution||!layout) return;
   placed={};
-  const {visF0,visF1,visF2}=getVisible(layout);
-  const visSet=new Set([
-    ...visF0.map(p=>`0,${p[0]},${p[1]}`),
-    ...visF1.map(p=>`1,${p[0]},${p[1]}`),
-    ...visF2.map(p=>`2,${p[0]},${p[1]}`),
-  ]);
   solution.forEach(({fl,pos,block,rot})=>{
-    const sid=`slot-${fl}-${pos[0]}-${pos[1]}`;
-    if(visSet.has(`${fl},${pos[0]},${pos[1]}`)){
-      placed[sid]=block.id;
-      placedRot[sid]=rot;
-    }
+    placed[`slot-${fl}-${pos[0]}-${pos[1]}`]=block.id;
+    placedRot[`slot-${fl}-${pos[0]}-${pos[1]}`]=rot;
   });
   selBlock=null;selRot=0;
   document.querySelectorAll('.bslot').forEach(e=>e.classList.remove('ok','bad'));
