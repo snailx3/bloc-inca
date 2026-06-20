@@ -1181,14 +1181,23 @@ function renderIso(){
     return{x:(nc-nr)*TW+cx,y:(nc+nr)*TH-level*BH+cy};
   }
 
+  // F0(r,c) est sous F1 si un straddle F1(r',c') le couvre : r'∈{r-1,r}, c'∈{c-1,c}
+  const covF1=(r,c)=>[[0,0],[-1,0],[0,-1],[-1,-1]].some(([dr,dc])=>f1Set.has(`${r+dr},${c+dc}`));
+  // F0(r,c) est sous F2 si un F1 qui le couvre est lui-même couvert par un straddle F2
+  const covF2=(r,c)=>{
+    for(const[dr,dc]of[[0,0],[-1,0],[0,-1],[-1,-1]]){
+      const f1r=r+dr,f1c=c+dc;
+      if(!f1Set.has(`${f1r},${f1c}`)) continue;
+      if([[0,0],[-1,0],[0,-1],[-1,-1]].some(([dr2,dc2])=>f2Set.has(`${f1r+dr2},${f1c+dc2}`))) return true;
+    }
+    return false;
+  };
+
   const items=[];
   for(const[r,c]of layout.f0){
-    const k=`${r},${c}`;
-    const topH=f2Set.has(k)?3:f1Set.has(k)?2:1;
+    const topH=covF2(r,c)?3:covF1(r,c)?2:1;
     for(let h=0;h<topH;h++){
-      const fl=h===2?2:h===1?1:0;
-      const asgn=solution.find(s=>s.fl===fl&&s.pos[0]===r&&s.pos[1]===c);
-      items.push({r,c,h,fl,block:asgn?.block});
+      items.push({r,c,h,fl:h===2?2:h===1?1:0});
     }
   }
   items.sort((a,b)=>(a.r+a.c)-(b.r+b.c)||a.h-b.h||(b.r-a.r));
