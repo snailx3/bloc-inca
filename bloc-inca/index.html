@@ -228,7 +228,7 @@ body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!impor
     </select>
     <button onclick="generate()"    data-i18n="btn_new">Nouveau niveau</button>
     <button class="go" onclick="check()"   data-i18n="btn_check">Vérifier</button>
-    <button onclick="reveal()"      data-i18n="btn_reveal">Révéler</button>
+    <button id="btn-hint" onclick="hint()">Indice 1/3</button>
     <button onclick="resetPlaced()" data-i18n="btn_reset">Réinitialiser</button>
   </div>
 </div>
@@ -305,7 +305,9 @@ const TRANSLATIONS={
   fr:{
     page_title:'Bloc Inca — Générateur de niveaux',
     diff_easy:'Facile', diff_medium:'Moyen', diff_hard:'Difficile', diff_maitre:'Maître',
-    btn_new:'Nouveau niveau', btn_check:'Vérifier', btn_reveal:'Révéler', btn_reset:'Réinitialiser',
+    btn_new:'Nouveau niveau', btn_check:'Vérifier', btn_reset:'Réinitialiser',
+    hint_label:(n)=>`Indice ${n}/3`, hint_msg:(n)=>`Indice ${n}/3 révélé.`,
+    btn_reveal:'Révéler',
     status_start:'Cliquez sur « Nouveau niveau » pour commencer !',
     card_title_default:'Générateur de niveaux Bloc Inca',
     floor0:'Étage 0', floor1:'Étage 1', floor2:'Étage 2',
@@ -331,7 +333,9 @@ const TRANSLATIONS={
   en:{
     page_title:'Bloc Inca — Level Generator',
     diff_easy:'Easy', diff_medium:'Medium', diff_hard:'Hard', diff_maitre:'Master',
-    btn_new:'New level', btn_check:'Check', btn_reveal:'Reveal', btn_reset:'Reset',
+    btn_new:'New level', btn_check:'Check', btn_reset:'Reset',
+    hint_label:(n)=>`Hint ${n}/3`, hint_msg:(n)=>`Hint ${n}/3 revealed.`,
+    btn_reveal:'Reveal',
     status_start:'Click "New level" to start!',
     card_title_default:'Bloc Inca Level Generator',
     floor0:'Floor 0', floor1:'Floor 1', floor2:'Floor 2',
@@ -375,6 +379,7 @@ function applyLang(){
   if(layout&&clues) refreshCardTitle();
   else cardTitleEl.textContent=T().card_title_default;
   if(!layout) document.getElementById('status').textContent=T().status_start;
+  refreshHintButton();
 }
 
 function setLang(l){lang=l;applyLang();}
@@ -937,6 +942,38 @@ const FEEDBACK_URL='';
 let layout=null,solution=null,clues=null;
 let selBlock=null,selRot=0,placed={},placedRot={};
 let lastDiff='medium',lastForced=0;
+let hintCount=0;
+
+// ── INDICE PROGRESSIF ────────────────────────────────────────────────────────
+function refreshHintButton(){
+  const btn=document.getElementById('btn-hint');
+  if(!btn) return;
+  btn.textContent=(!solution||hintCount>=3)?T().btn_reveal:T().hint_label(hintCount+1);
+}
+
+function hint(){
+  if(!solution||!layout) return;
+  if(hintCount>=3){reveal();return;}
+
+  // Trouver les blocs non encore correctement placés
+  const unplaced=solution.filter(({fl,pos,block,rot})=>{
+    const sid=`slot-${fl}-${pos[0]}-${pos[1]}`;
+    return placed[sid]!==block.id||(placedRot[sid]||0)!==rot;
+  });
+  if(unplaced.length===0){hintCount=3;refreshHintButton();reveal();return;}
+
+  // Sélectionner un bloc aléatoire et le placer
+  const pick=unplaced[0|Math.random()*unplaced.length];
+  const sid=`slot-${pick.fl}-${pick.pos[0]}-${pick.pos[1]}`;
+  Object.keys(placed).forEach(k=>{if(placed[k]===pick.block.id){delete placed[k];delete placedRot[k];}});
+  placed[sid]=pick.block.id;
+  placedRot[sid]=pick.rot;
+  hintCount++;
+  selBlock=null;selRot=0;
+  refreshHintButton();
+  renderAll();
+  stat(T().hint_msg(hintCount),'#d4a855');
+}
 
 // ── GÉNÉRER ──────────────────────────────────────────────────────────────────
 function generate(){
@@ -947,8 +984,9 @@ function generate(){
     if(!layout){stat(T().gen_fail,'#ff6666');return}
     solution=makeAssignment(layout);
     clues=genClues(layout,solution,diff);
-    selBlock=null;selRot=0;placed={};placedRot={};
+    selBlock=null;selRot=0;placed={};placedRot={};hintCount=0;
     document.querySelectorAll('.bslot').forEach(e=>e.classList.remove('ok','bad'));
+    refreshHintButton();
     renderAll();
     const vTotal=layout.f0.length+layout.f1.length+layout.f2.length;
     const forced=countInitialForced(layout,clues);
