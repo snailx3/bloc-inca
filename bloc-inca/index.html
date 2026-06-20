@@ -3,7 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Bloc Inca — Générateur de niveaux</title>
+<title>Bloc Inca — Générateur de niveaux / Level Generator</title>
+<meta name="description" content="Bloc Inca Level Generator — Create and solve unique 3D color block puzzles. Multiple difficulty levels: Easy, Medium, Hard, Master. Free online puzzle game. / Générez et résolvez des puzzles de blocs colorés en 3D. Niveaux Facile, Moyen, Difficile, Maître.">
+<meta name="author" content="ledoudi">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://ledoudi.com/bloc-inca">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ledoudi.com/bloc-inca">
+<meta property="og:title" content="Bloc Inca — Level Generator">
+<meta property="og:description" content="Create and solve unique 3D color block puzzles. Multiple difficulty levels: Easy, Medium, Hard, Master. Free online puzzle game.">
+<meta property="og:site_name" content="ledoudi">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Bloc Inca — Level Generator">
+<meta name="twitter:description" content="Create and solve unique 3D color block puzzles. Free online puzzle game.">
 <!-- Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-M44EP58W68"></script>
 <script>
@@ -112,6 +124,16 @@ body{font-family:Georgia,'Times New Roman',serif;background:#110a03;color:#f0dfc
 .help{text-align:center;font-size:.72em;color:#7a6040;margin-top:8px;
       max-width:640px;margin-left:auto;margin-right:auto;line-height:1.6}
 
+/* ── TAGLINE ── */
+.tagline{text-align:center;font-size:.85em;color:#a08050;margin:6px 0 10px;
+         font-style:italic;letter-spacing:.5px}
+
+/* ── FOOTER ── */
+footer{text-align:center;margin-top:28px;padding:14px;font-size:.75em;
+       color:#6a5030;border-top:1px solid #2a1808}
+footer a{color:#907040;text-decoration:none;transition:color .15s}
+footer a:hover{color:#d4a855}
+
 /* ── LANGUE ── */
 #lang-sw{position:fixed;top:12px;right:16px;z-index:200;display:flex;gap:3px;align-items:center}
 #lang-sw button{background:none;border:2px solid transparent;border-radius:6px;font-size:12px;
@@ -148,6 +170,7 @@ body{font-family:Georgia,'Times New Roman',serif;background:#110a03;color:#f0dfc
 
 <div class="header">
   <h1>🏔 Bloc Inca</h1>
+  <p class="tagline" data-i18n="tagline">Générez des puzzles uniques et résolvez-les en plaçant les blocs au bon endroit.</p>
   <div class="controls">
     <select id="diff">
       <option value="easy"   data-i18n="diff_easy">Facile</option>
@@ -230,6 +253,12 @@ body{font-family:Georgia,'Times New Roman',serif;background:#110a03;color:#f0dfc
   diagonale = l'une ou l'autre &nbsp;·&nbsp; <strong>A/B/C</strong> = même couleur inconnue (sur tous les étages) &nbsp;·&nbsp; ⊙ = adjacentes identiques
 </div>
 
+<footer>
+  <a href="mailto:contact@ledoudi.com" data-i18n="footer_contact">Contact</a>
+  &nbsp;·&nbsp;
+  <span>© 2026 ledoudi</span>
+</footer>
+
 <script>
 'use strict';
 
@@ -257,6 +286,8 @@ const TRANSLATIONS={
     check_partial:(ok,tot)=>`${ok}/${tot} corrects — continuez !`,
     reveal_msg:'Solution révélée.',
     reset_msg:'Plateau réinitialisé.',
+    tagline:'Générez des puzzles uniques et résolvez-les en plaçant les blocs au bon endroit.',
+    footer_contact:'Contact',
   },
   en:{
     page_title:'Bloc Inca — Level Generator',
@@ -280,6 +311,8 @@ const TRANSLATIONS={
     check_partial:(ok,tot)=>`${ok}/${tot} correct — keep going!`,
     reveal_msg:'Solution revealed.',
     reset_msg:'Board reset.',
+    tagline:'Generate unique puzzles and solve them by placing the right blocks in the right spots.',
+    footer_contact:'Contact',
   }
 };
 let lang='fr';
