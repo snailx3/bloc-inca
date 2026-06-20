@@ -486,7 +486,7 @@ function makeLayout(diff='medium'){
     easy:  {nf0:[4,5,6], nf1:[0,1],   nf2:[0]},
     medium:{nf0:[7,8,9], nf1:[1,2,3], nf2:[0,1]},
     hard:  {nf0:[9],     nf1:[3,4],   nf2:[0,1]},
-    maitre:{nf0:[9],     nf1:[3,4],   nf2:[0,1]},
+    maitre:{nf0:[9],     nf1:[4],     nf2:[1]},
   }[diff]||{nf0:[9],nf1:[3],nf2:[1]};
   const pick=a=>a[0|Math.random()*a.length];
 
@@ -1259,9 +1259,9 @@ function renderIso(){
   const minC=Math.min(...cols),maxC=Math.max(...cols);
   const spanR=maxR-minR+2, spanC=maxC-minC+2; // +2 pour le débord straddle
 
-  const TW=Math.max(18,Math.floor(300/((spanR+spanC)*2+2)));
+  const TW=Math.max(16,Math.floor(280/((spanR+spanC)*2+2)));
   const TH=Math.round(TW*0.42);
-  const BH=Math.max(5,Math.round(TW*0.40));
+  const BH=Math.max(5,Math.round(TW*0.68)); // > TH pour que F1/F2 soient clairement au-dessus
 
   const W=(spanR+spanC)*TW*2+TW*4;
   const H=(spanR+spanC)*TH+BH*5+TH*4;
