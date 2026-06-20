@@ -67,8 +67,8 @@ body{font-family:Georgia,'Times New Roman',serif;background:#110a03;color:#f0dfc
   box-shadow:none
 }
 .bslot.f1{
-  background:#0c3018;border-color:#286840;
-  box-shadow:none;outline:2px solid rgba(64,160,80,.35);outline-offset:-1px
+  background:#0a2030;border-color:#1a5878;
+  box-shadow:none;outline:2px solid rgba(40,140,180,.35);outline-offset:-1px
 }
 .bslot.f2{
   background:#0c1c3a;border-color:#1e3e8a;
@@ -165,7 +165,7 @@ body.light .controls button:hover{background:#d8c080;border-color:#c09020}
 body.light .controls button.go{background:#b8d4a0;border-color:#608040;color:#1a3010}
 body.light .controls button.go:hover{background:#a4c480}
 body.light .bslot.f0{background:#d4b898;border-color:#a07840}
-body.light .bslot.f1{background:#a0c8b0;border-color:#508860;outline-color:rgba(50,140,80,.3)}
+body.light .bslot.f1{background:#b0cce0;border-color:#3878a8;outline-color:rgba(40,100,160,.3)}
 body.light .bslot.f2{background:#a0b8d8;border-color:#4868a8;outline-color:rgba(50,80,180,.3)}
 body.light .bcell.noclue{background:#c8aa80;border-color:#907050}
 body.light .bcell.cross{border-color:#907050}
@@ -395,27 +395,29 @@ const COL={
   brown:'#8B5E3C',purple:'#9B59B6',lightGreen:'#82E0AA',
   red:'#E74C3C',darkGreen:'#1E8449',blue:'#2980B9'
 };
+// Format interne : c = [TL, TR, BL, BR] (indices 0,1,2,3)
+// Spécification physique du jeu : [TL, TR, BR, BL] → conversion swap c[2]↔c[3]
 const F0=[
-  {id:'F0-1',f:0,c:['brown','purple','lightGreen','red']},
-  {id:'F0-2',f:0,c:['darkGreen','purple','blue','red']},
-  {id:'F0-3',f:0,c:['darkGreen','brown','purple','lightGreen']},
-  {id:'F0-4',f:0,c:['brown','lightGreen','blue','red']},
-  {id:'F0-5',f:0,c:['lightGreen','brown','darkGreen','red']},
-  {id:'F0-6',f:0,c:['purple','brown','blue','lightGreen']},
-  {id:'F0-7',f:0,c:['brown','blue','purple','red']},
-  {id:'F0-8',f:0,c:['lightGreen','darkGreen','purple','red']},
-  {id:'F0-9',f:0,c:['blue','brown','purple','darkGreen']},
+  {id:'F0-1',f:0,c:['brown',    'purple',   'red',      'lightGreen']},
+  {id:'F0-2',f:0,c:['darkGreen','purple',   'red',      'blue'      ]},
+  {id:'F0-3',f:0,c:['darkGreen','brown',    'lightGreen','purple'   ]},
+  {id:'F0-4',f:0,c:['brown',    'lightGreen','red',     'blue'      ]},
+  {id:'F0-5',f:0,c:['lightGreen','brown',   'red',      'darkGreen' ]},
+  {id:'F0-6',f:0,c:['purple',   'brown',    'lightGreen','blue'     ]},
+  {id:'F0-7',f:0,c:['brown',    'blue',     'red',      'purple'    ]},
+  {id:'F0-8',f:0,c:['lightGreen','darkGreen','red',     'purple'    ]},
+  {id:'F0-9',f:0,c:['blue',     'brown',    'darkGreen','purple'    ]},
 ];
 const F1=[
-  {id:'F1-1',f:1,c:['blue','purple','brown','red']},
-  {id:'F1-2',f:1,c:['purple','brown','darkGreen','lightGreen']},
-  {id:'F1-3',f:1,c:['lightGreen','blue','brown','red']},
-  {id:'F1-4',f:1,c:['purple','blue','brown','lightGreen']},
+  {id:'F1-1',f:1,c:['blue',     'purple',   'red',      'brown'     ]},
+  {id:'F1-2',f:1,c:['purple',   'brown',    'lightGreen','darkGreen' ]},
+  {id:'F1-3',f:1,c:['lightGreen','blue',    'red',      'brown'     ]},
+  {id:'F1-4',f:1,c:['purple',   'blue',     'lightGreen','brown'    ]},
 ];
 const F2=[
-  {id:'F2-1',f:2,c:['brown','purple','lightGreen','red']},
-  {id:'F2-2',f:2,c:['darkGreen','brown','blue','lightGreen']},
-  {id:'F2-3',f:2,c:['brown','purple','blue','lightGreen']},
+  {id:'F2-1',f:2,c:['brown',    'purple',   'red',      'lightGreen']},
+  {id:'F2-2',f:2,c:['darkGreen','brown',    'lightGreen','blue'     ]},
+  {id:'F2-3',f:2,c:['brown',    'purple',   'lightGreen','blue'     ]},
 ];
 const FLOOR_BLOCKS={0:F0,1:F1,2:F2};
 const BMAP={};
@@ -542,55 +544,130 @@ function makeLayout(diff='medium'){
 //   TL[0] = F0(r,c).BR[3]   TR[1] = F0(r,c+1).BL[2]
 //   BL[2] = F0(r+1,c).TR[1] BR[3] = F0(r+1,c+1).TL[0]
 // Idem F2 sur F1.
+// Résolution par contraintes : utilise les blocs physiques fixes F1/F2.
+// Algorithme : choisit des blocs F1 physiques → déduit contraintes coins F0
+// → backtracking pour trouver une assignation F0 valide → vérifie F2.
 function makeAssignment(layout){
   if(layout.f0.length>F0.length) return null;
-  const f0Sh=shuffle(F0);
-  const asgnMap={};
+  if(layout.f1.length===0){
+    // Niveaux sans F1 : assignation F0 simple (pas de contrainte de straddle)
+    const sh=shuffle([...F0]);
+    const result=[];
+    layout.f0.forEach((pos,i)=>{
+      const rot=0|Math.random()*4;
+      const block=sh[i];
+      result.push({fl:0,pos,block,rot,c:rotateBlock(block.c,rot)});
+    });
+    levelFloorBlocks={0:F0,1:[],2:[]};
+    return result;
+  }
+  for(let attempt=0;attempt<600;attempt++){
+    const r=_tryPhysical(layout);
+    if(r) return r;
+  }
+  return null;
+}
 
-  // Étage 0 : blocs fixes avec rotation aléatoire
-  layout.f0.forEach((pos,i)=>{
-    const rot=0|Math.random()*4;
-    const block=f0Sh[i];
-    asgnMap[`0,${pos[0]},${pos[1]}`]={block,rot,c:rotateBlock(block.c,rot)};
-  });
+function _tryPhysical(layout){
+  // 1. Choisir aléatoirement des blocs F1 physiques + rotations
+  const f1Pick=shuffle([...F1]).slice(0,layout.f1.length);
+  const f1Rot=layout.f1.map(()=>0|Math.random()*4);
 
-  // Étage 1 : couleurs dérivées des coins F0
-  const dynF1=[];
-  for(const [r,c] of layout.f1){
-    const a00=asgnMap[`0,${r},${c}`]?.c;
-    const a01=asgnMap[`0,${r},${c+1}`]?.c;
-    const a10=asgnMap[`0,${r+1},${c}`]?.c;
-    const a11=asgnMap[`0,${r+1},${c+1}`]?.c;
+  // 2. Calculer les contraintes de coins F0 imposées par F1
+  const req={};
+  let conflict=false;
+  function addReq(r,c,ci,col){
+    const k=`${r},${c},${ci}`;
+    if(req[k]!==undefined&&req[k]!==col) conflict=true;
+    else req[k]=col;
+  }
+  for(let i=0;i<layout.f1.length;i++){
+    const[r,c]=layout.f1[i];
+    const fc=rotateBlock(f1Pick[i].c,f1Rot[i]);
+    addReq(r,  c,  3,fc[0]); // F0(r,c).BR   = F1.TL
+    addReq(r,  c+1,2,fc[1]); // F0(r,c+1).BL = F1.TR
+    addReq(r+1,c,  1,fc[2]); // F0(r+1,c).TR = F1.BL
+    addReq(r+1,c+1,0,fc[3]); // F0(r+1,c+1).TL = F1.BR
+  }
+  if(conflict) return null;
+
+  // 3. Backtracking F0 : positions triées par nb contraintes décroissant
+  const posOrd=layout.f0.map((pos,idx)=>{
+    let cnt=0;for(let ci=0;ci<4;ci++) if(req[`${pos[0]},${pos[1]},${ci}`]!==undefined) cnt++;
+    return{pos,idx,cnt};
+  }).sort((a,b)=>b.cnt-a.cnt);
+
+  const f0Used=new Set();
+  const f0Asgs=new Array(layout.f0.length).fill(null);
+  const f0Pool=shuffle([...F0]);
+
+  function bt(i){
+    if(i===posOrd.length) return true;
+    const{pos:[r,c],idx}=posOrd[i];
+    for(const blk of f0Pool){
+      if(f0Used.has(blk.id)) continue;
+      for(let rot=0;rot<4;rot++){
+        const rc=rotateBlock(blk.c,rot);
+        let ok=true;
+        for(let ci=0;ci<4;ci++){
+          const rv=req[`${r},${c},${ci}`];
+          if(rv!==undefined&&rc[ci]!==rv){ok=false;break;}
+        }
+        if(ok){
+          f0Asgs[idx]={block:blk,rot,c:rc};f0Used.add(blk.id);
+          if(bt(i+1)) return true;
+          f0Used.delete(blk.id);f0Asgs[idx]=null;
+        }
+      }
+    }
+    return false;
+  }
+  if(!bt(0)) return null;
+
+  // 4. Résoudre F2 : chercher un bloc F2 physique compatible
+  const f1Map={};
+  for(let i=0;i<layout.f1.length;i++){
+    const[r,c]=layout.f1[i];
+    f1Map[`${r},${c}`]=rotateBlock(f1Pick[i].c,f1Rot[i]);
+  }
+  const f2Asgs=[];const f2Used=new Set();
+  for(const[r,c] of layout.f2){
+    const a00=f1Map[`${r},${c}`],a01=f1Map[`${r},${c+1}`];
+    const a10=f1Map[`${r+1},${c}`],a11=f1Map[`${r+1},${c+1}`];
     if(!a00||!a01||!a10||!a11) return null;
-    const colors=[a00[3],a01[2],a10[1],a11[0]]; // [TL,TR,BL,BR]
-    const block={id:`F1-${r}-${c}`,f:1,c:colors};
-    dynF1.push(block);
-    asgnMap[`1,${r},${c}`]={block,rot:0,c:colors};
+    const needed=[a00[3],a01[2],a10[1],a11[0]];
+    let found=false;
+    for(const f2b of shuffle([...F2])){
+      if(f2Used.has(f2b.id)) continue;
+      for(let rot=0;rot<4;rot++){
+        const rc=rotateBlock(f2b.c,rot);
+        if(rc.every((v,j)=>v===needed[j])){
+          f2Asgs.push({pos:[r,c],block:f2b,rot,c:rc});
+          f2Used.add(f2b.id);found=true;break;
+        }
+      }
+      if(found) break;
+    }
+    if(!found) return null;
   }
 
-  // Étage 2 : couleurs dérivées des coins F1
-  const dynF2=[];
-  for(const [r,c] of layout.f2){
-    const a00=asgnMap[`1,${r},${c}`]?.c;
-    const a01=asgnMap[`1,${r},${c+1}`]?.c;
-    const a10=asgnMap[`1,${r+1},${c}`]?.c;
-    const a11=asgnMap[`1,${r+1},${c+1}`]?.c;
-    if(!a00||!a01||!a10||!a11) return null;
-    const colors=[a00[3],a01[2],a10[1],a11[0]];
-    const block={id:`F2-${r}-${c}`,f:2,c:colors};
-    dynF2.push(block);
-    asgnMap[`2,${r},${c}`]={block,rot:0,c:colors};
-  }
-
-  // Mise à jour du pool de blocs dynamique et de BMAP
-  levelFloorBlocks={0:F0,1:dynF1,2:dynF2};
-  dynF1.forEach(b=>BMAP[b.id]=b);
-  dynF2.forEach(b=>BMAP[b.id]=b);
-
+  // 5. Construire le résultat
   const result=[];
-  layout.f0.forEach(pos=>{const a=asgnMap[`0,${pos[0]},${pos[1]}`];result.push({fl:0,pos,block:a.block,rot:a.rot,c:a.c});});
-  layout.f1.forEach(pos=>{const a=asgnMap[`1,${pos[0]},${pos[1]}`];result.push({fl:1,pos,block:a.block,rot:a.rot,c:a.c});});
-  layout.f2.forEach(pos=>{const a=asgnMap[`2,${pos[0]},${pos[1]}`];result.push({fl:2,pos,block:a.block,rot:a.rot,c:a.c});});
+  layout.f0.forEach((pos,idx)=>{
+    const a=f0Asgs[idx];result.push({fl:0,pos,block:a.block,rot:a.rot,c:a.c});
+  });
+  const usedF1=[];
+  for(let i=0;i<layout.f1.length;i++){
+    const[r,c]=layout.f1[i];
+    const fc=rotateBlock(f1Pick[i].c,f1Rot[i]);
+    result.push({fl:1,pos:[r,c],block:f1Pick[i],rot:f1Rot[i],c:fc});
+    usedF1.push(f1Pick[i]);
+  }
+  const usedF2=[];
+  f2Asgs.forEach(({pos,block,rot,c})=>{result.push({fl:2,pos,block,rot,c});usedF2.push(block);});
+
+  levelFloorBlocks={0:F0,1:usedF1,2:usedF2};
+  [...usedF1,...usedF2].forEach(b=>BMAP[b.id]=b);
   return result;
 }
 
@@ -1011,9 +1088,14 @@ function generate(){
   stat(T().gen_busy,'#d4a855');
   setTimeout(()=>{
     const diff=document.getElementById('diff').value;
-    layout=makeLayout(diff);
-    if(!layout){stat(T().gen_fail,'#ff6666');return}
-    solution=makeAssignment(layout);
+    // Réessayer jusqu'à 5 fois si makeAssignment échoue (contraintes physiques trop strictes)
+    for(let retry=0;retry<5;retry++){
+      layout=makeLayout(diff);
+      if(!layout) continue;
+      solution=makeAssignment(layout);
+      if(solution) break;
+    }
+    if(!layout||!solution){stat(T().gen_fail,'#ff6666');return}
     clues=genClues(layout,solution,diff);
     selBlock=null;selRot=0;placed={};placedRot={};hintCount=0;
     document.querySelectorAll('.bslot').forEach(e=>e.classList.remove('ok','bad'));
