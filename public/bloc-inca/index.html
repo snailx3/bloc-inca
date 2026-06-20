@@ -117,12 +117,17 @@ body{font-family:Georgia,'Times New Roman',serif;background:#110a03;color:#f0dfc
 .pb .pc{width:100%;height:100%;border-radius:2px}
 .pb .pid{position:absolute;bottom:-13px;left:0;right:0;text-align:center;font-size:7px;color:#907050}
 
-/* LÉGENDE COULEURS + AIDE */
-.legend{display:flex;gap:10px;justify-content:center;margin-top:14px;font-size:.7em;color:#907050;flex-wrap:wrap}
+/* CALLOUT RÈGLES */
 .li{display:flex;align-items:center;gap:3px}
 .ls{width:11px;height:11px;border-radius:2px;flex-shrink:0}
-.help{text-align:center;font-size:.72em;color:#7a6040;margin-top:8px;
-      max-width:640px;margin-left:auto;margin-right:auto;line-height:1.6}
+.callout{background:#120906;border:1px solid #3a2010;border-left:4px solid #d4a855;
+  border-radius:8px;padding:16px 20px;max-width:700px;margin:20px auto 0}
+.callout-title{color:#d4a855;font-size:.75em;font-weight:bold;letter-spacing:2px;
+  text-transform:uppercase;margin-bottom:12px}
+.callout-body{font-size:.72em;color:#7a6040;line-height:1}
+.rule{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #200d03}
+.rule:last-child{border-bottom:none}
+.rule-colors{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 
 /* ── TAGLINE ── */
 .tagline{text-align:center;font-size:.85em;color:#a08050;margin:6px 0 10px;
@@ -238,19 +243,9 @@ footer a:hover{color:#d4a855}
   </div>
 </div>
 
-<div class="legend">
-  <div class="li"><div class="ls" style="background:#8B5E3C"></div><span data-i18n="col_brown">Marron</span></div>
-  <div class="li"><div class="ls" style="background:#9B59B6"></div><span data-i18n="col_purple">Violet</span></div>
-  <div class="li"><div class="ls" style="background:#82E0AA"></div><span data-i18n="col_lgreen">Vert clair</span></div>
-  <div class="li"><div class="ls" style="background:#E74C3C"></div><span data-i18n="col_red">Rouge</span></div>
-  <div class="li"><div class="ls" style="background:#1E8449"></div><span data-i18n="col_dgreen">Vert foncé</span></div>
-  <div class="li"><div class="ls" style="background:#2980B9"></div><span data-i18n="col_blue">Bleu</span></div>
-</div>
-<div class="help" data-i18n-html="help">
-  Palette → emplacement pour placer un bloc. Les tuiles masquées (sous un étage supérieur) ne sont pas jouables.<br>
-  <strong>Indices :</strong>
-  couleur = exacte &nbsp;·&nbsp; <strong>✕</strong> = exclue &nbsp;·&nbsp;
-  diagonale = l'une ou l'autre &nbsp;·&nbsp; <strong>A/B/C</strong> = même couleur inconnue (sur tous les étages) &nbsp;·&nbsp; ⊙ = adjacentes identiques
+<div class="callout">
+  <div class="callout-title" data-i18n="rules_title">Règles de génération</div>
+  <div class="callout-body" data-i18n-html="help"></div>
 </div>
 
 <footer>
@@ -276,7 +271,8 @@ const TRANSLATIONS={
     feedback_thanks:'Merci pour ton retour !',
     col_brown:'Marron', col_purple:'Violet', col_lgreen:'Vert clair',
     col_red:'Rouge', col_dgreen:'Vert foncé', col_blue:'Bleu',
-    help:'Palette → emplacement pour placer un bloc. Les tuiles masquées (sous un étage supérieur) ne sont pas jouables.<br><strong>Indices :</strong> couleur = exacte &nbsp;·&nbsp; <strong>✕</strong> = exclue &nbsp;·&nbsp; diagonale = l\'une ou l\'autre &nbsp;·&nbsp; <strong>A/B/C</strong> = même couleur inconnue (sur tous les étages) &nbsp;·&nbsp; ⊙ = adjacentes identiques',
+    rules_title:'Règles de génération',
+    help:`<div class="rule rule-colors"><div class="li"><div class="ls" style="background:#8B5E3C"></div>Marron</div><div class="li"><div class="ls" style="background:#9B59B6"></div>Violet</div><div class="li"><div class="ls" style="background:#82E0AA"></div>Vert clair</div><div class="li"><div class="ls" style="background:#E74C3C"></div>Rouge</div><div class="li"><div class="ls" style="background:#1E8449"></div>Vert foncé</div><div class="li"><div class="ls" style="background:#2980B9"></div>Bleu</div></div><div class="rule">Palette → cliquer un bloc puis un emplacement pour le placer. Les cellules masquées ne sont pas jouables.</div><div class="rule"><strong>Couleur pleine</strong> → couleur exacte de cette cellule</div><div class="rule"><strong>✕</strong> → couleur exclue de cette cellule</div><div class="rule"><strong>Diagonale</strong> → l'une ou l'autre des deux couleurs</div><div class="rule"><strong>A / B / C</strong> → même couleur inconnue sur tous les étages</div><div class="rule"><strong>⊙</strong> → les cellules adjacentes ont la même couleur</div>`,
     gen_busy:'Génération du niveau…',
     gen_fail:'Disposition impossible, réessayez.',
     gen_ready:(n,c)=>`Niveau prêt ! Placez les ${n} blocs visibles. ${c} cellules révélées.`,
@@ -301,7 +297,8 @@ const TRANSLATIONS={
     feedback_thanks:'Thanks for your feedback!',
     col_brown:'Brown', col_purple:'Purple', col_lgreen:'Light green',
     col_red:'Red', col_dgreen:'Dark green', col_blue:'Blue',
-    help:'Palette → slot to place a block. Hidden tiles (under a higher floor) are not playable.<br><strong>Clues:</strong> color = exact &nbsp;·&nbsp; <strong>✕</strong> = excluded &nbsp;·&nbsp; diagonal = one or the other &nbsp;·&nbsp; <strong>A/B/C</strong> = same unknown color (across all floors) &nbsp;·&nbsp; ⊙ = identical adjacent',
+    rules_title:'Generation Rules',
+    help:`<div class="rule rule-colors"><div class="li"><div class="ls" style="background:#8B5E3C"></div>Brown</div><div class="li"><div class="ls" style="background:#9B59B6"></div>Purple</div><div class="li"><div class="ls" style="background:#82E0AA"></div>Light green</div><div class="li"><div class="ls" style="background:#E74C3C"></div>Red</div><div class="li"><div class="ls" style="background:#1E8449"></div>Dark green</div><div class="li"><div class="ls" style="background:#2980B9"></div>Blue</div></div><div class="rule">Palette → click a block then a slot to place it. Hidden tiles are not playable.</div><div class="rule"><strong>Solid color</strong> → exact color of this cell</div><div class="rule"><strong>✕</strong> → this color is excluded from this cell</div><div class="rule"><strong>Diagonal</strong> → one or the other of two colors</div><div class="rule"><strong>A / B / C</strong> → same unknown color across all floors</div><div class="rule"><strong>⊙</strong> → adjacent cells share the same color</div>`,
     gen_busy:'Generating level…',
     gen_fail:'Layout impossible, try again.',
     gen_ready:(n,c)=>`Ready! Place the ${n} visible blocks. ${c} cells revealed.`,
