@@ -67,8 +67,8 @@ body{font-family:Georgia,'Times New Roman',serif;background:#110a03;color:#f0dfc
   box-shadow:none
 }
 .bslot.f1{
-  background:#0a2030;border-color:#1a5878;
-  box-shadow:none;outline:2px solid rgba(40,140,180,.35);outline-offset:-1px
+  background:#061e10;border-color:#1a5c38;
+  box-shadow:none;outline:2px solid rgba(30,120,70,.35);outline-offset:-1px
 }
 .bslot.f2{
   background:#0c1c3a;border-color:#1e3e8a;
@@ -165,7 +165,7 @@ body.light .controls button:hover{background:#d8c080;border-color:#c09020}
 body.light .controls button.go{background:#b8d4a0;border-color:#608040;color:#1a3010}
 body.light .controls button.go:hover{background:#a4c480}
 body.light .bslot.f0{background:#d4b898;border-color:#a07840}
-body.light .bslot.f1{background:#b0cce0;border-color:#3878a8;outline-color:rgba(40,100,160,.3)}
+body.light .bslot.f1{background:#b0e0c0;border-color:#2a8050;outline-color:rgba(30,120,70,.3)}
 body.light .bslot.f2{background:#a0b8d8;border-color:#4868a8;outline-color:rgba(50,80,180,.3)}
 body.light .bcell.noclue{background:#c8aa80;border-color:#907050}
 body.light .bcell.cross{border-color:#907050}
@@ -480,19 +480,20 @@ function growShape(count,pool=null){
 function makeLayout(diff='medium'){
   // F1 straddle : un bloc F1(r,c) repose sur les 4 coins F0(r,c),(r,c+1),(r+1,c),(r+1,c+1)
   // F2 straddle : idem. Contrainte mathématique : F2 exige 4 F1 en 2×2,
-  // ce qui exige 9 F0 disposés en grille 3×3 exacte (seule forme possible).
+  // F2 exige une grille 3×3 F0 exacte (seule disposition compatible).
+  // Maitre : variété entre layouts avec F2 (3×3 fixe) et sans F2 (formes libres).
   const cfg={
     easy:  {nf0:[4,5,6], nf1:[0,1],   nf2:[0]},
     medium:{nf0:[7,8,9], nf1:[1,2,3], nf2:[0,1]},
-    hard:  {nf0:[9],     nf1:[3,4],   nf2:[1]},
-    maitre:{nf0:[9],     nf1:[4],     nf2:[1]},
+    hard:  {nf0:[9],     nf1:[3,4],   nf2:[0,1]},
+    maitre:{nf0:[9],     nf1:[3,4],   nf2:[0,1]},
   }[diff]||{nf0:[9],nf1:[3],nf2:[1]};
   const pick=a=>a[0|Math.random()*a.length];
 
   for(let a=0;a<400;a++){
-    // F2 exige une grille 3×3 F0. Maitre : toujours. Hard : 50% des essais.
-    const needsF2=cfg.nf2.some(n=>n>0);
-    const use3x3=needsF2&&(diff==='maitre'||Math.random()<0.5);
+    // Choisir nf2 en premier : F2 exige obligatoirement une grille 3×3
+    const nf2planned=pick(cfg.nf2);
+    const use3x3=nf2planned>0; // 3×3 si et seulement si F2 demandé
     let f0;
     if(use3x3){
       f0=[];for(let r=0;r<3;r++)for(let c=0;c<3;c++)f0.push([r,c]);
@@ -522,11 +523,13 @@ function makeLayout(diff='medium'){
          !validF2.some(p=>p[0]===r&&p[1]===c)) validF2.push([r,c]);
     });
 
-    const nf2=Math.min(pick(cfg.nf2),validF2.length);
+    const nf2=Math.min(nf2planned,validF2.length);
     const f2=nf2>0?growShape(nf2,validF2):[];
     if(nf2>0&&!f2) continue;
-    // Maitre doit toujours avoir F2 : si la grille 3×3 n'a pas produit F2, recommencer
-    if(diff==='maitre'&&f2.length===0) continue;
+    // Si on avait demandé F2 mais que ça n'a pas produit de position valide, recommencer
+    if(nf2planned>0&&f2.length===0) continue;
+    // Maitre/hard sans F2 doivent quand même avoir assez de F1 pour être complexes
+    if((diff==='maitre'||diff==='hard')&&nf2===0&&nf1<2) continue;
 
     const rs=f0.map(p=>p[0]),cs=f0.map(p=>p[1]);
     const h=Math.max(...rs)-Math.min(...rs)+1,w=Math.max(...cs)-Math.min(...cs)+1;
@@ -666,8 +669,11 @@ function _tryPhysical(layout){
   const usedF2=[];
   f2Asgs.forEach(({pos,block,rot,c})=>{result.push({fl:2,pos,block,rot,c});usedF2.push(block);});
 
-  levelFloorBlocks={0:F0,1:usedF1,2:usedF2};
-  [...usedF1,...usedF2].forEach(b=>BMAP[b.id]=b);
+  // Palette F2 : montrer tous les blocs F2 physiques quand F2 est dans le niveau.
+  // Le joueur doit déterminer lequel est le bon (comme dans le jeu physique).
+  const paletteF2=usedF2.length>0?F2:[];
+  levelFloorBlocks={0:F0,1:usedF1,2:paletteF2};
+  [...usedF1,...F2].forEach(b=>BMAP[b.id]=b);
   return result;
 }
 
@@ -1242,85 +1248,69 @@ function renderIso(){
   if(!el) return;
   if(!layout||!solution){el.setAttribute('viewBox','0 0 1 1');el.innerHTML='';return}
 
-  const f1Set=new Set(layout.f1.map(p=>`${p[0]},${p[1]}`));
-  const f2Set=new Set(layout.f2.map(p=>`${p[0]},${p[1]}`));
+  // Chaque étage est rendu comme une tuile indépendante à sa position de straddle :
+  //   F0(r,c)  → position iso (r,      c,      h=0)
+  //   F1(r,c)  → position iso (r+0.5,  c+0.5,  h=1)  (centre des 4 F0 qu'il chevauche)
+  //   F2(r,c)  → position iso (r+1,    c+1,    h=2)  (centre des 4 F1 qu'il chevauche)
+  // Cela produit une pyramide en escalier visible quelle que soit la densité.
+
   const rows=layout.f0.map(p=>p[0]),cols=layout.f0.map(p=>p[1]);
   const minR=Math.min(...rows),maxR=Math.max(...rows);
   const minC=Math.min(...cols),maxC=Math.max(...cols);
-  const spanR=maxR-minR+1,spanC=maxC-minC+1;
+  const spanR=maxR-minR+2, spanC=maxC-minC+2; // +2 pour le débord straddle
 
-  // Adapter la taille des cellules à la grille (target ~340px de large)
-  const TW=Math.max(20,Math.floor(340/((spanR+spanC)*2+4)));
-  const TH=Math.round(TW*0.4);   // angle légèrement aplati
-  const BH=Math.max(5,Math.round(TW*0.28));  // dalles fines comme le jeu officiel
+  const TW=Math.max(18,Math.floor(300/((spanR+spanC)*2+2)));
+  const TH=Math.round(TW*0.42);
+  const BH=Math.max(5,Math.round(TW*0.40));
 
   const W=(spanR+spanC)*TW*2+TW*4;
-  const H=(spanR+spanC)*TH+BH*3+TH*4;
-  const cx=W/2,cy=H-TH*2;
+  const H=(spanR+spanC)*TH+BH*5+TH*4;
+  const cx=W/2, cy=H-TH*2-BH*2;
 
   function isoC(r,c,level){
-    const nr=r-minR,nc=c-minC;
-    return{x:(nc-nr)*TW+cx,y:(nc+nr)*TH-level*BH+cy};
+    const nr=r-minR, nc=c-minC;
+    return{x:(nc-nr)*TW+cx, y:(nc+nr)*TH-level*BH+cy};
   }
-
-  // F0(r,c) est sous F1 si un straddle F1(r',c') le couvre : r'∈{r-1,r}, c'∈{c-1,c}
-  const covF1=(r,c)=>[[0,0],[-1,0],[0,-1],[-1,-1]].some(([dr,dc])=>f1Set.has(`${r+dr},${c+dc}`));
-  // F0(r,c) est sous F2 si un F1 qui le couvre est lui-même couvert par un straddle F2
-  const covF2=(r,c)=>{
-    for(const[dr,dc]of[[0,0],[-1,0],[0,-1],[-1,-1]]){
-      const f1r=r+dr,f1c=c+dc;
-      if(!f1Set.has(`${f1r},${f1c}`)) continue;
-      if([[0,0],[-1,0],[0,-1],[-1,-1]].some(([dr2,dc2])=>f2Set.has(`${f1r+dr2},${f1c+dc2}`))) return true;
-    }
-    return false;
-  };
 
   const items=[];
-  for(const[r,c]of layout.f0){
-    const topH=covF2(r,c)?3:covF1(r,c)?2:1;
-    for(let h=0;h<topH;h++){
-      items.push({r,c,h,fl:h===2?2:h===1?1:0});
-    }
-  }
-  items.sort((a,b)=>(a.r+a.c)-(b.r+b.c)||a.h-b.h||(b.r-a.r));
+  for(const[r,c] of layout.f0) items.push({r,       c,       h:0, fl:0});
+  for(const[r,c] of layout.f1) items.push({r:r+0.5, c:c+0.5, h:1, fl:1});
+  for(const[r,c] of layout.f2) items.push({r:r+1,   c:c+1,   h:2, fl:2});
 
-  const SIDE_L=['#4a2808','#0e4820','#081050'];
-  const SIDE_R=['#6a3818','#165e28','#102070'];
+  // Algorithme du peintre : arrière→avant (r+c croissant), bas→haut (h croissant)
+  items.sort((a,b)=>(a.r+a.c)-(b.r+b.c)||a.h-b.h);
+
+  const SIDE_L=['#4a2808','#0a4018','#081050'];
+  const SIDE_R=['#6a3818','#125830','#102070'];
+  const FTOP =['#8a5525','#2a8840','#1c4aca'];
+  const FLINE=['#00000066','#00000055','#ffffff55'];
 
   const fv=v=>v.toFixed(1);
   const P=([x,y])=>`${fv(x)},${fv(y)}`;
   let s='';
 
-  for(const{r,c,h,fl,block}of items){
+  for(const{r,c,h,fl} of items){
     const o=isoC(r,c,h+1);
-    // Losange supérieur : N=arrière, E=droite, S=avant, W=gauche
     const N =[o.x,      o.y-TH];
     const E =[o.x+TW,   o.y   ];
     const S =[o.x,      o.y+TH];
     const W2=[o.x-TW,   o.y   ];
-    const C =[o.x,      o.y   ];
-    // Milieux des arêtes
-    const mNE=[o.x+TW/2,o.y-TH/2];
-    const mSE=[o.x+TW/2,o.y+TH/2];
-    const mSW=[o.x-TW/2,o.y+TH/2];
-    const mNW=[o.x-TW/2,o.y-TH/2];
-    // Faces latérales
-    const SE2=[o.x+TW,  o.y+BH];
-    const SW2=[o.x-TW,  o.y+BH];
-    const BOT=[o.x,     o.y+TH+BH];
+    const mNE=[o.x+TW/2, o.y-TH/2];
+    const mSE=[o.x+TW/2, o.y+TH/2];
+    const mSW=[o.x-TW/2, o.y+TH/2];
+    const mNW=[o.x-TW/2, o.y-TH/2];
+    const SE2=[o.x+TW,   o.y+BH];
+    const SW2=[o.x-TW,   o.y+BH];
+    const BOT=[o.x,      o.y+TH+BH];
 
     s+=`<polygon points="${[E,S,BOT,SE2].map(P).join(' ')}" fill="${SIDE_R[fl]}" stroke="#00000099" stroke-width="1"/>`;
     s+=`<polygon points="${[W2,S,BOT,SW2].map(P).join(' ')}" fill="${SIDE_L[fl]}" stroke="#00000099" stroke-width="1"/>`;
-
-    // Face supérieure unie par étage (marron/vert/bleu) + séparateurs 2×2
-    const FTOP=['#8a5525','#2a8840','#1c4aca'];
-    const FLINE=['#00000066','#00000066','#ffffff55'];
     s+=`<polygon points="${[N,E,S,W2].map(P).join(' ')}" fill="${FTOP[fl]}" stroke="#000000bb" stroke-width="1.5"/>`;
     s+=`<line x1="${fv(mNW[0])}" y1="${fv(mNW[1])}" x2="${fv(mSE[0])}" y2="${fv(mSE[1])}" stroke="${FLINE[fl]}" stroke-width=".8"/>`;
     s+=`<line x1="${fv(mNE[0])}" y1="${fv(mNE[1])}" x2="${fv(mSW[0])}" y2="${fv(mSW[1])}" stroke="${FLINE[fl]}" stroke-width=".8"/>`;
   }
 
-  const displayW=340;
+  const displayW=320;
   const displayH=Math.round(H*displayW/W);
   el.setAttribute('width',displayW);
   el.setAttribute('height',displayH);
