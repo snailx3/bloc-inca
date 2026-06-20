@@ -139,7 +139,7 @@ footer{text-align:center;margin-top:28px;padding:14px;font-size:.75em;
 footer a{color:#907040;text-decoration:none;transition:color .15s}
 footer a:hover{color:#d4a855}
 
-/* ── LANGUE ── */
+/* ── LANGUE + THEME ── */
 #lang-sw{position:fixed;top:12px;right:16px;z-index:200;display:flex;gap:3px;align-items:center}
 #lang-sw button{background:none;border:2px solid transparent;border-radius:6px;font-size:12px;
   cursor:pointer;padding:4px 7px;line-height:1;transition:border-color .15s,opacity .15s;color:inherit;
@@ -147,11 +147,53 @@ footer a:hover{color:#d4a855}
 #lang-sw button.active{border-color:#d4a855}
 #lang-sw button:not(.active){opacity:.4}
 #lang-sw button:hover{opacity:1;border-color:#a07030}
+#btn-theme{opacity:.6!important;border-color:transparent!important;padding:4px 6px!important}
+#btn-theme:hover{opacity:1!important}
+.sw-sep{opacity:.25;margin:0 2px;font-size:14px;line-height:1}
+
+/* ── LIGHT MODE ── */
+body.light{background:#f0e6d0;color:#3a2010}
+body.light .card{background:#faf0de;border-color:#c8a060}
+body.light .palette{background:#faf0de;border-color:#c8a060}
+body.light .card-title{color:#7a4010}
+body.light .palette h2{color:#7a4010}
+body.light .header h1{color:#8a5010}
+body.light .controls select,
+body.light .controls button{background:#e8d4a0;border-color:#b08040;color:#3a1a06}
+body.light .controls button:hover{background:#d8c080;border-color:#c09020}
+body.light .controls button.go{background:#b8d4a0;border-color:#608040;color:#1a3010}
+body.light .controls button.go:hover{background:#a4c480}
+body.light .bslot.f0{background:#d4b898;border-color:#a07840}
+body.light .bslot.f1{background:#a0c8b0;border-color:#508860;box-shadow:0 8px 0 0 #70a880}
+body.light .bslot.f2{background:#a0b8d8;border-color:#4868a8;box-shadow:0 8px 0 0 #6888c0,0 16px 0 0 #5070a0}
+body.light .bcell.noclue{background:#c8aa80;border-color:#907050}
+body.light .bcell.cross{border-color:#907050}
+body.light .bcell.letter{background:#c8aa80;border-color:#907050;color:#3a2010}
+body.light .bcell.adj{background:#c8aa80;border-color:#907050}
+body.light .floor-legend{color:#5a4020}
+body.light .psec-title{color:#5a4020}
+body.light .pb[data-floor="0"]{background:#e0c4a0!important}
+body.light .pb[data-floor="1"]{background:#a8d8b8!important}
+body.light .pb[data-floor="2"]{background:#a8c0e0!important}
+body.light .pb .pid{color:#5a4020}
+body.light .callout{background:#f5ecd8;border-color:#c8a060}
+body.light .callout-title{color:#7a4010}
+body.light .callout-body{color:#5a3a18}
+body.light .rule{border-color:#d8c090}
+body.light .tagline{color:#6a4020}
+body.light footer{color:#5a3a18;border-top-color:#c8a060}
+body.light footer a{color:#7a4020}
+body.light footer a:hover{color:#5a2808}
+body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!important}
 </style>
 </head>
 <body>
 
 <div id="lang-sw">
+  <button id="btn-theme" onclick="toggleTheme()" title="Mode clair / sombre">
+    <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="currentColor"/><line x1="8" y1="1" x2="8" y2="3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="8" y1="13" x2="8" y2="15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="1" y1="8" x2="3" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="13" y1="8" x2="15" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="3.1" y1="3.1" x2="4.5" y2="4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="11.5" y1="11.5" x2="12.9" y2="12.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="12.9" y1="3.1" x2="11.5" y2="4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="4.5" y1="11.5" x2="3.1" y2="12.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+  </button>
+  <span class="sw-sep">|</span>
   <button id="btn-fr" onclick="setLang('fr')" title="Français">
     <svg width="20" height="14" viewBox="0 0 3 2" style="border-radius:2px;display:block;flex-shrink:0">
       <rect width="1" height="2" fill="#002395"/>
@@ -905,7 +947,7 @@ function renderPalette(){
       if(solution&&!usedBlockIds.has(block.id)) return;
       usedInFloor.push(block);
       const div=document.createElement('div');
-      div.className='pb';div.id=`pb-${block.id}`;div.dataset.bid=block.id;
+      div.className='pb';div.id=`pb-${block.id}`;div.dataset.bid=block.id;div.dataset.floor=f;
       div.style.background={0:'#3a1e0c',1:'#0c3018',2:'#0c1c3a'}[f];
       const isSel=selBlock===block.id;
       const displayC=isSel?rotateBlock(block.c,selRot):block.c;
@@ -1135,6 +1177,20 @@ function stat(msg,color='#f0dfc0'){
   const el=document.getElementById('status');
   el.textContent=msg;el.style.color=color;
 }
+
+const SUN_SVG=`<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="currentColor"/><line x1="8" y1="1" x2="8" y2="3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="8" y1="13" x2="8" y2="15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="1" y1="8" x2="3" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="13" y1="8" x2="15" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="3.1" y1="3.1" x2="4.5" y2="4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="11.5" y1="11.5" x2="12.9" y2="12.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="12.9" y1="3.1" x2="11.5" y2="4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="4.5" y1="11.5" x2="3.1" y2="12.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+const MOON_SVG=`<svg width="16" height="16" viewBox="0 0 16 16"><path d="M12.5 9A5 5 0 0 1 6 2.5c0-.17.01-.34.03-.5A5.5 5.5 0 1 0 13 8.97 5.07 5.07 0 0 1 12.5 9z" fill="currentColor"/></svg>`;
+let theme='dark';
+function setTheme(t){
+  theme=t;
+  document.body.classList.toggle('light',t==='light');
+  const btn=document.getElementById('btn-theme');
+  if(btn) btn.innerHTML=t==='light'?MOON_SVG:SUN_SVG;
+  localStorage.setItem('bloc-inca-theme',t);
+}
+function toggleTheme(){setTheme(theme==='dark'?'light':'dark');}
+const _savedTheme=localStorage.getItem('bloc-inca-theme');
+if(_savedTheme) setTheme(_savedTheme);
 
 renderPalette();
 applyLang();
