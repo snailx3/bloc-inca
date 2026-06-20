@@ -68,11 +68,11 @@ body{font-family:Georgia,'Times New Roman',serif;background:#110a03;color:#f0dfc
 }
 .bslot.f1{
   background:#0c3018;border-color:#286840;
-  box-shadow:0 8px 0 0 #1a4025  /* face avant simulée */
+  box-shadow:none;outline:2px solid rgba(64,160,80,.35);outline-offset:-1px
 }
 .bslot.f2{
   background:#0c1c3a;border-color:#1e3e8a;
-  box-shadow:0 8px 0 0 #1a2a60,0 16px 0 0 #0c1440 /* 2 couches */
+  box-shadow:none;outline:2px solid rgba(40,80,200,.35);outline-offset:-1px
 }
 .bslot:hover{border-color:#d4a855!important}
 .bslot.sel{border-color:#fff!important;box-shadow:0 0 0 2px rgba(255,255,255,.4)!important}
@@ -165,8 +165,8 @@ body.light .controls button:hover{background:#d8c080;border-color:#c09020}
 body.light .controls button.go{background:#b8d4a0;border-color:#608040;color:#1a3010}
 body.light .controls button.go:hover{background:#a4c480}
 body.light .bslot.f0{background:#d4b898;border-color:#a07840}
-body.light .bslot.f1{background:#a0c8b0;border-color:#508860;box-shadow:0 8px 0 0 #70a880}
-body.light .bslot.f2{background:#a0b8d8;border-color:#4868a8;box-shadow:0 8px 0 0 #6888c0,0 16px 0 0 #5070a0}
+body.light .bslot.f1{background:#a0c8b0;border-color:#508860;outline-color:rgba(50,140,80,.3)}
+body.light .bslot.f2{background:#a0b8d8;border-color:#4868a8;outline-color:rgba(50,80,180,.3)}
 body.light .bcell.noclue{background:#c8aa80;border-color:#907050}
 body.light .bcell.cross{border-color:#907050}
 body.light .bcell.letter{background:#c8aa80;border-color:#907050;color:#3a2010}
@@ -998,9 +998,10 @@ function generate(){
 }
 
 // ── RENDU ────────────────────────────────────────────────────────────────────
-// F0 à la base. F1 décalé d'une demi-case en x et surélevé. F2 encore plus.
-// LIFT = élévation visuelle par étage (px). BS = taille d'un bloc (px).
-const BS=80,LIFT=24;
+// BS = taille d'un bloc (px).
+// F1 straddle (r,c) a son TL exactement sur F0(r,c).BR → offset (+BS/2, +BS/2).
+// F2 straddle (r,c) a son TL exactement sur F1(r,c).BR → offset (+BS, +BS).
+const BS=80;
 
 function renderGrid(){
   const g=document.getElementById('grid');
@@ -1009,11 +1010,9 @@ function renderGrid(){
 
   const maxR=Math.max(...layout.f0.map(p=>p[0]));
   const maxC=Math.max(...layout.f0.map(p=>p[1]));
-  // BASE_TOP : espace en haut du conteneur pour que F2 (top=0) ne soit pas coupé
-  const numFloors=layout.f2.length?3:layout.f1.length?2:1;
-  const BASE_TOP=(numFloors-1)*LIFT;
-  g.style.width=`${(maxC+1)*BS+BS}px`;          // largeur extra pour blocs décalés
-  g.style.height=`${(maxR+1)*BS+BASE_TOP+16}px`; // hauteur + marges
+  // F0 occupe (maxC+1)×(maxR+1) blocs ; F1/F2 tiennent dans cet espace
+  g.style.width=`${(maxC+1)*BS+4}px`;
+  g.style.height=`${(maxR+1)*BS+4}px`;
   g.style.position='relative';
 
   const covered=getCovered(layout);
@@ -1063,19 +1062,19 @@ function renderGrid(){
     g.appendChild(div);
   }
 
-  // F0 : position de base (poussé vers le bas par BASE_TOP)
+  // F0 : grille de base
   layout.f0.forEach(([r,c])=>{
-    addSlot(0,r,c, c*BS, r*BS+BASE_TOP);
+    addSlot(0,r,c, c*BS, r*BS);
   });
 
-  // F1 straddle : décalé de +BS/2 en x, surélevé de LIFT en y
+  // F1 straddle : TL de F1 coïncide exactement avec BR de F0(r,c)
   layout.f1.forEach(([r,c])=>{
-    addSlot(1,r,c, c*BS+BS/2, r*BS+BASE_TOP-LIFT);
+    addSlot(1,r,c, c*BS+BS/2, r*BS+BS/2);
   });
 
-  // F2 straddle : décalé de +BS en x, surélevé de 2×LIFT en y
+  // F2 straddle : TL de F2 coïncide exactement avec BR de F1(r,c)
   layout.f2.forEach(([r,c])=>{
-    addSlot(2,r,c, c*BS+BS, r*BS+BASE_TOP-2*LIFT);
+    addSlot(2,r,c, c*BS+BS, r*BS+BS);
   });
 }
 
