@@ -130,8 +130,8 @@ body{font-family:Georgia,'Times New Roman',serif;background:#110a03;color:#f0dfc
 .rule-colors{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 
 /* ── TAGLINE ── */
-.tagline{text-align:center;font-size:.85em;color:#a08050;margin:6px 0 10px;
-         font-style:italic;letter-spacing:.5px}
+.tagline{text-align:center;font-size:.85em;color:#a08050;margin:22px 0 22px;
+         font-style:italic;letter-spacing:.5px;line-height:1.9}
 
 /* ── FOOTER ── */
 footer{text-align:center;margin-top:28px;padding:14px;font-size:.75em;
@@ -175,7 +175,7 @@ footer a:hover{color:#d4a855}
 
 <div class="header">
   <h1>🏔 Bloc Inca</h1>
-  <p class="tagline" data-i18n="tagline">Générez des puzzles uniques et résolvez-les en plaçant les blocs au bon endroit.</p>
+  <p class="tagline" data-i18n-html="tagline">Générez des puzzles uniques et résolvez-les en plaçant les blocs au bon endroit.</p>
   <div class="controls">
     <select id="diff">
       <option value="easy"   data-i18n="diff_easy">Facile</option>
@@ -282,7 +282,7 @@ const TRANSLATIONS={
     check_partial:(ok,tot)=>`${ok}/${tot} corrects — continuez !`,
     reveal_msg:'Solution révélée.',
     reset_msg:'Plateau réinitialisé.',
-    tagline:'Générateur de niveaux gratuit pour le jeu de société Bloc Inca. 4 niveaux de difficulté, puzzles uniques à chaque partie. Suggestions d\'amélioration ? Contactez-nous en bas de page.',
+    tagline:'Générateur de niveaux gratuit pour le jeu de société Bloc Inca.<br>4 niveaux de difficulté, puzzles uniques à chaque partie.<br>Suggestions d\'amélioration ? Contactez-nous en bas de page.',
     footer_contact:'Contact',
   },
   en:{
@@ -308,7 +308,7 @@ const TRANSLATIONS={
     check_partial:(ok,tot)=>`${ok}/${tot} correct — keep going!`,
     reveal_msg:'Solution revealed.',
     reset_msg:'Board reset.',
-    tagline:'Free level generator for the Bloc Inca board game. 4 difficulty levels, unique puzzles every time. Suggestions? Contact us below.',
+    tagline:'Free level generator for the Bloc Inca board game.<br>4 difficulty levels, unique puzzles every time.<br>Suggestions? Contact us below.',
     footer_contact:'Contact',
   }
 };
