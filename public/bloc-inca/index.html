@@ -1274,61 +1274,41 @@ function renderIso(){
   }
 
   const items=[];
-  for(const[r,c] of layout.f0) items.push({r,       c,       h:0, fl:0, or:r,   oc:c  });
-  for(const[r,c] of layout.f1) items.push({r:r+0.5, c:c+0.5, h:1, fl:1, or:r,   oc:c  });
-  for(const[r,c] of layout.f2) items.push({r:r+1,   c:c+1,   h:2, fl:2, or:r,   oc:c  });
+  for(const[r,c] of layout.f0) items.push({r,       c,       h:0, fl:0});
+  for(const[r,c] of layout.f1) items.push({r:r+0.5, c:c+0.5, h:1, fl:1});
+  for(const[r,c] of layout.f2) items.push({r:r+1,   c:c+1,   h:2, fl:2});
 
   // Algorithme du peintre : arrière→avant (r+c croissant), bas→haut (h croissant)
   items.sort((a,b)=>(a.r+a.c)-(b.r+b.c)||a.h-b.h);
 
-  // Table de couleurs par position réelle du straddle
-  const colMap={};
-  if(solution) solution.forEach(({fl,pos,c:qc})=>{ colMap[`${fl},${pos[0]},${pos[1]}`]=qc; });
-
   const SIDE_L=['#4a2808','#0a4018','#081050'];
   const SIDE_R=['#6a3818','#125830','#102070'];
   const FTOP =['#8a5525','#2a8840','#1c4aca'];
-
-  // Assombrit une couleur CSS hex pour les faces latérales
-  function darken(hex,factor){
-    const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
-    return`#${[r,g,b].map(v=>Math.round(v*factor).toString(16).padStart(2,'0')).join('')}`;
-  }
+  const FLINE=['#00000066','#00000055','#ffffff55'];
 
   const fv=v=>v.toFixed(1);
   const P=([x,y])=>`${fv(x)},${fv(y)}`;
   let s='';
 
-  for(const{r,c,h,fl,or:origR,oc:origC} of items){
+  for(const{r,c,h,fl} of items){
     const o=isoC(r,c,h+1);
     const N =[o.x,      o.y-TH];
     const E =[o.x+TW,   o.y   ];
     const S =[o.x,      o.y+TH];
     const W2=[o.x-TW,   o.y   ];
+    const mNE=[o.x+TW/2, o.y-TH/2];
+    const mSE=[o.x+TW/2, o.y+TH/2];
+    const mSW=[o.x-TW/2, o.y+TH/2];
+    const mNW=[o.x-TW/2, o.y-TH/2];
     const SE2=[o.x+TW,   o.y+BH];
     const SW2=[o.x-TW,   o.y+BH];
     const BOT=[o.x,      o.y+TH+BH];
-    const CTR=[o.x,      o.y   ];
 
-    const qc=colMap[`${fl},${origR},${origC}`]; // [TL,TR,BL,BR]
-
-    // Faces latérales : couleur de l'arête correspondante si disponible
-    const sideRcol = qc ? darken(COL[qc[3]],0.55) : SIDE_R[fl]; // BR → face droite
-    const sideLcol = qc ? darken(COL[qc[2]],0.40) : SIDE_L[fl]; // BL → face gauche
-
-    s+=`<polygon points="${[E,S,BOT,SE2].map(P).join(' ')}" fill="${sideRcol}" stroke="#00000099" stroke-width="1"/>`;
-    s+=`<polygon points="${[W2,S,BOT,SW2].map(P).join(' ')}" fill="${sideLcol}" stroke="#00000099" stroke-width="1"/>`;
-
-    if(qc){
-      // 4 triangles colorés : TL→NW, TR→NE, BL→SW, BR→SE
-      s+=`<polygon points="${[N,W2,CTR].map(P).join(' ')}" fill="${COL[qc[0]]}" stroke="#00000066" stroke-width=".5"/>`;
-      s+=`<polygon points="${[N,E,CTR].map(P).join(' ')}"  fill="${COL[qc[1]]}" stroke="#00000066" stroke-width=".5"/>`;
-      s+=`<polygon points="${[W2,S,CTR].map(P).join(' ')}" fill="${COL[qc[2]]}" stroke="#00000066" stroke-width=".5"/>`;
-      s+=`<polygon points="${[E,S,CTR].map(P).join(' ')}"  fill="${COL[qc[3]]}" stroke="#00000066" stroke-width=".5"/>`;
-      s+=`<polygon points="${[N,E,S,W2].map(P).join(' ')}" fill="none" stroke="#000000bb" stroke-width="1.5"/>`;
-    } else {
-      s+=`<polygon points="${[N,E,S,W2].map(P).join(' ')}" fill="${FTOP[fl]}" stroke="#000000bb" stroke-width="1.5"/>`;
-    }
+    s+=`<polygon points="${[E,S,BOT,SE2].map(P).join(' ')}" fill="${SIDE_R[fl]}" stroke="#00000099" stroke-width="1"/>`;
+    s+=`<polygon points="${[W2,S,BOT,SW2].map(P).join(' ')}" fill="${SIDE_L[fl]}" stroke="#00000099" stroke-width="1"/>`;
+    s+=`<polygon points="${[N,E,S,W2].map(P).join(' ')}" fill="${FTOP[fl]}" stroke="#000000bb" stroke-width="1.5"/>`;
+    s+=`<line x1="${fv(mNW[0])}" y1="${fv(mNW[1])}" x2="${fv(mSE[0])}" y2="${fv(mSE[1])}" stroke="${FLINE[fl]}" stroke-width=".8"/>`;
+    s+=`<line x1="${fv(mNE[0])}" y1="${fv(mNE[1])}" x2="${fv(mSW[0])}" y2="${fv(mSW[1])}" stroke="${FLINE[fl]}" stroke-width=".8"/>`;
   }
 
   const displayW=320;
