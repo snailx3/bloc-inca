@@ -103,7 +103,7 @@ body{font-family:Georgia,'Times New Roman',serif;background:#110a03;color:#f0dfc
 
 /* PALETTE */
 .palette{background:#0a0602;border:3px solid #6a4820;border-radius:10px;padding:14px 18px;min-width:160px}
-.palette h2{color:#d4a855;font-size:.8em;text-align:left;margin-bottom:10px;letter-spacing:2px;text-transform:uppercase}
+.palette h2{color:#d4a855;font-size:.8em;text-align:center;margin-bottom:10px;letter-spacing:2px;text-transform:uppercase}
 .psec{margin-bottom:20px}
 .psec-title{font-size:.65em;text-transform:uppercase;letter-spacing:1px;color:#907050;
             margin-bottom:5px;display:flex;align-items:center;gap:4px}
@@ -1041,6 +1041,10 @@ function addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty){
   let adjG=0;
   const cap={easy:5,medium:5,hard:3,maitre:1,extreme:1}[difficulty]??1;
 
+  // Cellules couvertes par un étage supérieur (ne doivent pas porter d'indice adj visible)
+  const covMap=getCovered(layout);
+  const isCovCell=(fl,pos,ci)=>(covMap[`${fl},${pos[0]},${pos[1]}`]||new Set()).has(ci);
+
   for(let fl=0;fl<3;fl++){
     if(adjG>=cap) break;
     const vis=visByFl[fl];
@@ -1059,6 +1063,8 @@ function addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty){
       if(!si||!sj) continue;
       for(const [cii,cij] of tp){
         if(si.c[cii]!==sj.c[cij]) continue;
+        if(isCovCell(fl,pi,cii)) continue;
+        if(isCovCell(fl,pj,cij)) continue;
         if(result.some(c=>c.type==='adj'&&c.fl===fl&&c.pos[0]===pi[0]&&c.pos[1]===pi[1]&&c.ci===cii)) continue;
         const gid=`adj${adjG}`;
         const ni={type:'adj',fl,pos:pi,ci:cii,groupId:gid};
@@ -1072,10 +1078,10 @@ function addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty){
         if(solveFloor(fl,vis,byFl0)===1){
           result.length=0;result.push(...test);adjG++;break;
         }
-        // Stratégie 2 : ajouter comme indice supplémentaire si au moins une cellule est non-contrainte
-        const hasExactI=result.some(c=>c.fl===fl&&c.pos[0]===pi[0]&&c.pos[1]===pi[1]&&c.ci===cii&&c.type==='exact');
-        const hasExactJ=result.some(c=>c.fl===fl&&c.pos[0]===pj[0]&&c.pos[1]===pj[1]&&c.ci===cij&&c.type==='exact');
-        if(!hasExactI||!hasExactJ){
+        // Stratégie 2 : ajouter uniquement si les deux cellules sont sans clue (sinon le cercle serait invisible)
+        const hasAnyI=result.some(c=>c.fl===fl&&c.pos[0]===pi[0]&&c.pos[1]===pi[1]&&c.ci===cii);
+        const hasAnyJ=result.some(c=>c.fl===fl&&c.pos[0]===pj[0]&&c.pos[1]===pj[1]&&c.ci===cij);
+        if(!hasAnyI&&!hasAnyJ){
           result.push(ni,nj);adjG++;break;
         }
       }
@@ -1438,6 +1444,15 @@ function renderPalette(){
     if(psec) psec.style.display=usedInFloor.length===0?'none':'';
     if(titleEl) titleEl.innerHTML=`<span class="dot" style="${floorDots[f]}"></span>${floorNames[f]} (${usedInFloor.length})`;
   });
+
+  // Adapter la largeur au nombre max de blocs sur une ligne
+  const maxBlocks=Math.max(...['pf0','pf1','pf2'].map(id=>document.getElementById(id)?.querySelectorAll('.pb').length||0));
+  const palCol=document.querySelector('.palette-col');
+  if(palCol&&maxBlocks>0){
+    const pw=54*maxBlocks+38; // 54px/bloc (50+4gap) - 4gap_fin + 36pad + 6border
+    palCol.style.flexBasis=pw+'px';
+    palCol.style.maxWidth=pw+'px';
+  }
 }
 
 function renderIso(){
