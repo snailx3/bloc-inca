@@ -1031,7 +1031,7 @@ function genClues(layout,assignment,difficulty){
   if(nAdd>0) clues=[...clues,...shuffle([...removed]).slice(0,nAdd)];
 
   // Post-traitement : cercles adjacents (tous niveaux), bicolore + NOT (difficile+)
-  clues=addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty);
+  clues=addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty,unique);
   // REFONTE : pour Maître/Extrême la conversion bicolor est faite avant pruning → on saute addTwoColor
   if(difficulty!=='maitre'&&difficulty!=='extreme')
     clues=addTwoColor(clues,visF0,visF1,visF2,assignment,difficulty,unique);
@@ -1064,7 +1064,7 @@ function genClues(layout,assignment,difficulty){
 }
 
 // Cercles adjacents : paires de blocs visibles contigus aux cellules mitoyennes de même couleur
-function addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty){
+function addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty,uniqueFn=null){
   // Le solver adj ne fonctionne que intra-floor → on ne génère que des paires same-floor
   const visByFl=[visF0,visF1,visF2];
   const result=[...clues];
@@ -1100,13 +1100,12 @@ function addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty){
         const gid=`adj${adjG}`;
         const ni={type:'adj',fl,pos:pi,ci:cii,groupId:gid};
         const nj={type:'adj',fl,pos:pj,ci:cij,groupId:gid};
-        // Stratégie 1 : remplacer les exacts existants (works si le set n'est pas minimal)
-        const test=result
-          .filter(c=>!(c.fl===fl&&c.pos[0]===pi[0]&&c.pos[1]===pi[1]&&c.ci===cii&&c.type==='exact')&&
-                     !(c.fl===fl&&c.pos[0]===pj[0]&&c.pos[1]===pj[1]&&c.ci===cij&&c.type==='exact'))
-          .concat([ni,nj]);
-        const byFl0=test.filter(c=>c.fl===fl);
-        if(solveFloor(fl,vis,byFl0)===1){
+        // Stratégie 1 : remplacer exact/two/letter existants par la paire adj
+        const replI=c=>c.fl===fl&&c.pos[0]===pi[0]&&c.pos[1]===pi[1]&&c.ci===cii&&(c.type==='exact'||c.type==='two'||c.type==='letter');
+        const replJ=c=>c.fl===fl&&c.pos[0]===pj[0]&&c.pos[1]===pj[1]&&c.ci===cij&&(c.type==='exact'||c.type==='two'||c.type==='letter');
+        const test=result.filter(c=>!replI(c)&&!replJ(c)).concat([ni,nj]);
+        const adjOk=uniqueFn?uniqueFn(test):(solveFloor(fl,vis,test.filter(c=>c.fl===fl))===1);
+        if(adjOk){
           result.length=0;result.push(...test);adjG++;break;
         }
         // Stratégie 2 : ajouter uniquement si les deux cellules sont sans clue (sinon le cercle serait invisible)
@@ -1206,7 +1205,7 @@ function addNotClues(clues,visF0,visF1,visF2,assignment,difficulty){
   ];
   const revealed=new Set(result.map(cl=>`${cl.fl},${cl.pos[0]},${cl.pos[1]},${cl.ci}`));
   // Moins d'indices NOT pour les niveaux difficiles (ils sont déjà au minimum)
-  const notCap={hard:3,maitre:1,extreme:0}[difficulty]??4;
+  const notCap={hard:3,maitre:1,extreme:1}[difficulty]??4;
   let added=0;
   for(const {fl,pos} of shuffle(visPairs)){
     if(added>=notCap) break;
