@@ -1012,7 +1012,7 @@ function genClues(layout,assignment,difficulty){
 
   // Post-traitement : cercles adjacents (tous niveaux), bicolore + NOT (difficile+)
   clues=addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty);
-  clues=addTwoColor(clues,visF0,visF1,visF2,assignment,difficulty);
+  clues=addTwoColor(clues,visF0,visF1,visF2,assignment,difficulty,unique);
   // Supprimer les bicolors redondants : si unique() tient sans eux, ils n'apportent rien
   for(const cl of shuffle(clues.filter(c=>c.type==='two'))){
     const test=clues.filter(c=>c!==cl);
@@ -1100,7 +1100,7 @@ function addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty){
 }
 
 // Bicolore : remplace les exacts redondants ou ajoute sur cellules non-contraintes
-function addTwoColor(clues,visF0,visF1,visF2,assignment,difficulty){
+function addTwoColor(clues,visF0,visF1,visF2,assignment,difficulty,uniqueFn=null){
   const result=[...clues];
   const visPosFor=fl=>fl===0?visF0:fl===1?visF1:visF2;
   const twoFrac={easy:.30,medium:.35,hard:.28,maitre:0,extreme:0}[difficulty]??0;
@@ -1109,29 +1109,41 @@ function addTwoColor(clues,visF0,visF1,visF2,assignment,difficulty){
   const nTarget=Math.max(nMin,Math.ceil(exactCls.length*twoFrac));
   let nDone=0;
 
-  // Couleurs réellement atteignables à la position ci pour chaque étage,
-  // calculées sur l'ensemble du catalogue (toutes rotations) — pas uniquement les blocs du niveau.
-  // Un distractor non présent dans cet ensemble serait immédiatement éliminable par le joueur.
-  const reachable={};
-  for(let fl=0;fl<3;fl++)
-    for(let ci=0;ci<4;ci++){
-      const s=new Set();
-      Object.values(BMAP).filter(b=>b.f===fl).forEach(b=>{
-        for(let rot=0;rot<4;rot++) s.add(rotateBlock(b.c,rot)[ci]);
-      });
-      reachable[`${fl},${ci}`]=s;
-    }
-  const distractors=(fl,ci,exclude)=>shuffle([...reachable[`${fl},${ci}`]].filter(c=>c!==exclude));
+  // Couleurs atteignables à ci pour un slot donné, en tenant compte des indices déjà présents
+  // sur ce même slot (exact/not/two). On ne garde que les blocs du catalogue compatibles avec
+  // tous les indices existants sur le slot → le distractor ne peut pas être éliminé par déduction.
+  const compatColors=(fl,pos,ci,exclude,currentClues)=>{
+    const posClues=currentClues.filter(c=>
+      c.fl===fl&&c.pos[0]===pos[0]&&c.pos[1]===pos[1]&&c.ci!==ci&&
+      (c.type==='exact'||c.type==='not'||c.type==='two')
+    );
+    const colors=new Set();
+    Object.values(BMAP).filter(b=>b.f===fl).forEach(b=>{
+      for(let rot=0;rot<4;rot++){
+        const rc=rotateBlock(b.c,rot);
+        let ok=true;
+        for(const pc of posClues){
+          const v=rc[pc.ci];
+          if(pc.type==='exact'&&v!==pc.color){ok=false;break;}
+          if(pc.type==='not'&&v===pc.color){ok=false;break;}
+          if(pc.type==='two'&&v!==pc.ca&&v!==pc.cb){ok=false;break;}
+        }
+        if(ok) colors.add(rc[ci]);
+      }
+    });
+    return shuffle([...colors].filter(c=>c!==exclude));
+  };
 
   // Stratégie 1 : remplacer un exact par bicolore si l'unicité est conservée
+  // uniqueFn (cross-floor) est plus robuste que solveFloor (per-floor) pour Maître/Extrême
   for(const cl of shuffle([...exactCls])){
     if(nDone>=nTarget) break;
-    const cands=distractors(cl.fl,cl.ci,cl.color);
+    const cands=compatColors(cl.fl,cl.pos,cl.ci,cl.color,result);
     if(!cands.length) continue;
     const nw={...cl,type:'two',ca:cl.color,cb:cands[0]};
     const test=result.map(c=>c===cl?nw:c);
-    const byFl=test.filter(c=>c.fl===cl.fl);
-    if(solveFloor(cl.fl,visPosFor(cl.fl),byFl)===1){result[result.indexOf(cl)]=nw;nDone++;}
+    const ok=uniqueFn?uniqueFn(test):(solveFloor(cl.fl,visPosFor(cl.fl),test.filter(c=>c.fl===cl.fl))===1);
+    if(ok){result[result.indexOf(cl)]=nw;nDone++;}
   }
 
   // Stratégie 2 : ajouter bicolore sur cellules sans aucun indice
@@ -1149,7 +1161,7 @@ function addTwoColor(clues,visF0,visF1,visF2,assignment,difficulty){
       for(const ci of shuffle([0,1,2,3])){
         if(nDone>=nTarget) break;
         if(constrained.has(`${fl},${pos[0]},${pos[1]},${ci}`)) continue;
-        const cands=distractors(fl,ci,sol.c[ci]);
+        const cands=compatColors(fl,pos,ci,sol.c[ci],result);
         if(!cands.length) continue;
         result.push({type:'two',fl,pos,ci,ca:sol.c[ci],cb:cands[0]});
         constrained.add(`${fl},${pos[0]},${pos[1]},${ci}`);
