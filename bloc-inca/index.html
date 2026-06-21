@@ -1103,7 +1103,7 @@ function addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty){
 function addTwoColor(clues,visF0,visF1,visF2,assignment,difficulty,uniqueFn=null){
   const result=[...clues];
   const visPosFor=fl=>fl===0?visF0:fl===1?visF1:visF2;
-  const twoFrac={easy:.30,medium:.35,hard:.28,maitre:0,extreme:0}[difficulty]??0;
+  const twoFrac={easy:.30,medium:.35,hard:.28,maitre:.50,extreme:1.0}[difficulty]??0;
   const exactCls=result.filter(c=>c.type==='exact');
   const nMin={easy:2,medium:2,hard:2,maitre:1,extreme:1}[difficulty]??2;
   const nTarget=Math.max(nMin,Math.ceil(exactCls.length*twoFrac));
