@@ -42,7 +42,7 @@ body{font-family:Georgia,'Times New Roman',serif;background:#110a03;color:#f0dfc
 #status{text-align:center;margin:8px 0;min-height:20px;font-size:.85em}
 
 .wrap{display:flex;gap:18px;align-items:flex-start;justify-content:center;flex-wrap:wrap;max-width:1280px;margin:0 auto;width:100%;box-sizing:border-box;padding:0 18px}
-.palette-col{display:flex;flex-direction:column;gap:0;flex-basis:530px;flex-shrink:0;flex-grow:1;max-width:100%}
+.palette-col{display:flex;flex-direction:column;gap:0;flex-basis:300px;flex-shrink:0;flex-grow:0;max-width:100%}
 
 /* CARTE DE NIVEAU */
 .card{background:#0a0602;border:3px solid #6a4820;border-radius:10px;padding:18px 24px;min-width:380px;flex-grow:1}
@@ -101,7 +101,7 @@ body{font-family:Georgia,'Times New Roman',serif;background:#110a03;color:#f0dfc
 
 /* PALETTE */
 .palette{background:#0a0602;border:3px solid #6a4820;border-radius:10px;padding:14px 18px;min-width:160px}
-.palette h2{color:#d4a855;font-size:.8em;text-align:center;margin-bottom:10px;letter-spacing:2px;text-transform:uppercase}
+.palette h2{color:#d4a855;font-size:.8em;text-align:left;margin-bottom:10px;letter-spacing:2px;text-transform:uppercase}
 .psec{margin-bottom:20px}
 .psec-title{font-size:.65em;text-transform:uppercase;letter-spacing:1px;color:#907050;
             margin-bottom:5px;display:flex;align-items:center;gap:4px}
@@ -260,7 +260,7 @@ body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!impor
   </div>
 
   <div class="palette-col">
-  <div class="palette">
+  <div class="palette" onclick="deselectBlock()">
     <h2 data-i18n="pal_title">Blocs</h2>
     <div class="psec" id="psec0">
       <div class="psec-title" id="psec-title-f0"><span class="dot" style="background:#3a1e0c;border:1px solid #6a3a18"></span><span data-i18n="floor0">Étage 0</span></div>
@@ -309,9 +309,8 @@ body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!impor
     <button onclick="closeSeedModal()" style="position:absolute;top:12px;right:14px;background:none;border:none;color:#907050;font-size:18px;cursor:pointer;line-height:1;padding:2px 6px;" title="Fermer">✕</button>
     <h3 style="color:#d4a855;font-size:.95em;letter-spacing:2px;text-transform:uppercase;margin-bottom:18px;" data-i18n="seed_modal_title">Choisir un seed</h3>
     <p style="font-size:.75em;color:#7a6040;margin-bottom:14px;line-height:1.5;" data-i18n="seed_modal_desc">Entre un seed pour rejouer ou partager un niveau précis. Laisse vide pour un niveau aléatoire.</p>
-    <input id="seed-input" type="number" placeholder="ex: 42691350"
+    <input id="seed-input" type="text" inputmode="text" placeholder="ex: A-42691350 ou 42691350"
       style="width:100%;font-size:13px;padding:8px 12px;background:#0e0803;border:1px solid #6a4020;border-radius:6px;color:#d4a855;font-family:monospace;box-sizing:border-box;margin-bottom:16px;"
-      placeholder="ex: A-42691350 ou 42691350"
       onkeydown="if(event.key==='Enter')applySeed();if(event.key==='Escape')closeSeedModal()">
     <div style="display:flex;gap:10px;justify-content:flex-end;">
       <button onclick="closeSeedModal()" style="font-size:12px;padding:7px 18px;background:#1a0e05;border:1px solid #4a2808;border-radius:6px;color:#7a5030;cursor:pointer;" data-i18n="seed_cancel">Annuler</button>
@@ -355,7 +354,8 @@ const TRANSLATIONS={
     card_title_fmt:(d,c,f)=>`${d} — ${c} indices${f}`,
     forced_sfx:(n)=>` · ${n} départ${n!==1?'s':''}`,
     check_win:(ok,tot)=>`🎉 Solution parfaite (${ok}/${tot}) ! Félicitations !`,
-    check_partial:(ok,wrong,tot)=>`${ok}/${tot} corrects${wrong?` · ${wrong} incorrect${wrong>1?'s':''}`:''}`,
+    check_partial:(ok,wrong,tot)=>`${ok}/${tot} corrects${wrong?` · <span style="color:#ff5555">${wrong} incorrect${wrong>1?'s':''}</span>`:''}`,
+    cross_floor_err:'Placement invalide : couleur incompatible avec l\'étage adjacent.',
     reveal_msg:'Solution révélée.',
     reset_msg:'Plateau réinitialisé.',
     tagline:'Générateur de niveaux gratuit pour le jeu de société Bloc Inca.<br>4 niveaux de difficulté, puzzles uniques à chaque partie.<br>Un bug, une suggestion ? <a href="mailto:contact@ledoudi.com" style="color:inherit;text-decoration:underline;text-underline-offset:2px;">Contactez-nous directement.</a>',
@@ -385,7 +385,8 @@ const TRANSLATIONS={
     card_title_fmt:(d,c,f)=>`${d} — ${c} clues${f}`,
     forced_sfx:(n)=>` · ${n} start${n!==1?'s':''}`,
     check_win:(ok,tot)=>`🎉 Perfect solution (${ok}/${tot})! Congratulations!`,
-    check_partial:(ok,wrong,tot)=>`${ok}/${tot} correct${wrong?` · ${wrong} incorrect`:''}`,
+    check_partial:(ok,wrong,tot)=>`${ok}/${tot} correct${wrong?` · <span style="color:#ff5555">${wrong} incorrect</span>`:''}`,
+    cross_floor_err:'Invalid placement: color incompatible with adjacent floor.',
     reveal_msg:'Solution revealed.',
     reset_msg:'Board reset.',
     tagline:'Free level generator for the Bloc Inca board game.<br>4 difficulty levels, unique puzzles every time.<br>A bug, a suggestion? <a href="mailto:contact@ledoudi.com" style="color:inherit;text-decoration:underline;text-underline-offset:2px;">Contact us directly.</a>',
@@ -1005,8 +1006,8 @@ function genClues(layout,assignment,difficulty){
   if(nAdd>0) clues=[...clues,...shuffle([...removed]).slice(0,nAdd)];
 
   // Post-traitement : cercles adjacents (tous niveaux), bicolore + NOT (difficile+)
-  clues=addAdjClues(clues,layout,assignment,visF0,visF1,visF2);
-  if(difficulty==='hard'||difficulty==='maitre'||difficulty==='extreme') clues=addTwoColor(clues,visF0,visF1,visF2,difficulty);
+  clues=addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty);
+  clues=addTwoColor(clues,visF0,visF1,visF2,assignment,difficulty);
   if(difficulty==='hard'||difficulty==='maitre'||difficulty==='extreme') clues=addNotClues(clues,visF0,visF1,visF2,assignment,difficulty);
 
   // Maître : 2e passe de réduction ciblée pour limiter les positions forcées à ≤ 2
@@ -1031,62 +1032,97 @@ function genClues(layout,assignment,difficulty){
 }
 
 // Cercles adjacents : paires de blocs visibles contigus aux cellules mitoyennes de même couleur
-function addAdjClues(clues,layout,assignment,visF0,visF1,visF2){
-  const allVisPos=[
-    ...visF0.map(p=>({fl:0,pos:p})),
-    ...visF1.map(p=>({fl:1,pos:p})),
-    ...visF2.map(p=>({fl:2,pos:p})),
-  ];
+function addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty){
+  // Le solver adj ne fonctionne que intra-floor → on ne génère que des paires same-floor
+  const visByFl=[visF0,visF1,visF2];
   const result=[...clues];
   let adjG=0;
-  const pairs=[];
-  for(let i=0;i<allVisPos.length;i++)
-    for(let j=i+1;j<allVisPos.length;j++) pairs.push([allVisPos[i],allVisPos[j]]);
+  const cap={easy:5,medium:5,hard:4,maitre:4,extreme:4}[difficulty]??4;
 
-  for(const [{fl:fli,pos:pi},{fl:flj,pos:pj}] of shuffle(pairs)){
-    if(adjG>=2) break;
-    const dr=pj[0]-pi[0],dc=pj[1]-pi[1];
-    const tp=TOUCH[`${dr},${dc}`];
-    if(!tp) continue;
-    const si=assignment.find(a=>a.fl===fli&&a.pos[0]===pi[0]&&a.pos[1]===pi[1]);
-    const sj=assignment.find(a=>a.fl===flj&&a.pos[0]===pj[0]&&a.pos[1]===pj[1]);
-    if(!si||!sj) continue;
-    for(const [cii,cij] of tp){
-      if(si.c[cii]!==sj.c[cij]) continue;
-      const cli=result.find(cl=>cl.fl===fli&&cl.pos[0]===pi[0]&&cl.pos[1]===pi[1]&&cl.ci===cii&&cl.type==='exact');
-      const clj=result.find(cl=>cl.fl===flj&&cl.pos[0]===pj[0]&&cl.pos[1]===pj[1]&&cl.ci===cij&&cl.type==='exact');
-      if(!cli||!clj) continue;
-      const gid=`adj${adjG}`;
-      const ni={type:'adj',fl:fli,pos:pi,ci:cii,groupId:gid};
-      const nj={type:'adj',fl:flj,pos:pj,ci:cij,groupId:gid};
-      const test=result.filter(c=>c!==cli&&c!==clj).concat([ni,nj]);
-      // Vérification par étage pour la paire
-      const byFl=[[],[],[]];test.forEach(c=>byFl[c.fl].push(c));
-      const ok=(fli===flj
-        ? solveFloor(fli,fli===0?visF0:fli===1?visF1:visF2,byFl[fli])===1
-        : solveFloor(fli,fli===0?visF0:fli===1?visF1:visF2,byFl[fli])===1&&
-          solveFloor(flj,flj===0?visF0:flj===1?visF1:visF2,byFl[flj])===1);
-      if(ok){result[result.indexOf(cli)]=ni;result[result.indexOf(clj)]=nj;adjG++;break}
+  for(let fl=0;fl<3;fl++){
+    if(adjG>=cap) break;
+    const vis=visByFl[fl];
+    if(vis.length<2) continue;
+    const pairs=[];
+    for(let i=0;i<vis.length;i++)
+      for(let j=i+1;j<vis.length;j++) pairs.push([vis[i],vis[j]]);
+
+    for(const [pi,pj] of shuffle(pairs)){
+      if(adjG>=cap) break;
+      const dr=pj[0]-pi[0],dc=pj[1]-pi[1];
+      const tp=TOUCH[`${dr},${dc}`];
+      if(!tp) continue;
+      const si=assignment.find(a=>a.fl===fl&&a.pos[0]===pi[0]&&a.pos[1]===pi[1]);
+      const sj=assignment.find(a=>a.fl===fl&&a.pos[0]===pj[0]&&a.pos[1]===pj[1]);
+      if(!si||!sj) continue;
+      for(const [cii,cij] of tp){
+        if(si.c[cii]!==sj.c[cij]) continue;
+        if(result.some(c=>c.type==='adj'&&c.fl===fl&&c.pos[0]===pi[0]&&c.pos[1]===pi[1]&&c.ci===cii)) continue;
+        const gid=`adj${adjG}`;
+        const ni={type:'adj',fl,pos:pi,ci:cii,groupId:gid};
+        const nj={type:'adj',fl,pos:pj,ci:cij,groupId:gid};
+        // Stratégie 1 : remplacer les exacts existants (works si le set n'est pas minimal)
+        const test=result
+          .filter(c=>!(c.fl===fl&&c.pos[0]===pi[0]&&c.pos[1]===pi[1]&&c.ci===cii&&c.type==='exact')&&
+                     !(c.fl===fl&&c.pos[0]===pj[0]&&c.pos[1]===pj[1]&&c.ci===cij&&c.type==='exact'))
+          .concat([ni,nj]);
+        const byFl0=test.filter(c=>c.fl===fl);
+        if(solveFloor(fl,vis,byFl0)===1){
+          result.length=0;result.push(...test);adjG++;break;
+        }
+        // Stratégie 2 : ajouter comme indice supplémentaire si au moins une cellule est non-contrainte
+        const hasExactI=result.some(c=>c.fl===fl&&c.pos[0]===pi[0]&&c.pos[1]===pi[1]&&c.ci===cii&&c.type==='exact');
+        const hasExactJ=result.some(c=>c.fl===fl&&c.pos[0]===pj[0]&&c.pos[1]===pj[1]&&c.ci===cij&&c.type==='exact');
+        if(!hasExactI||!hasExactJ){
+          result.push(ni,nj);adjG++;break;
+        }
+      }
     }
   }
   return result;
 }
 
-// Diagonale deux couleurs : remplace quelques indices exacts restants (difficile)
-function addTwoColor(clues,visF0,visF1,visF2,difficulty){
+// Bicolore : remplace les exacts redondants ou ajoute sur cellules non-contraintes
+function addTwoColor(clues,visF0,visF1,visF2,assignment,difficulty){
   const result=[...clues];
   const allC=Object.keys(COL);
   const visPosFor=fl=>fl===0?visF0:fl===1?visF1:visF2;
+  const twoFrac={easy:.30,medium:.35,hard:.28,maitre:.22,extreme:.28}[difficulty]??0;
   const exactCls=result.filter(c=>c.type==='exact');
-  // Extrême : plus de diagonales (remplace plus d'indices exacts → moins précis)
-  const twoFrac={hard:.12,maitre:.08,extreme:.20}[difficulty]??0;
-  for(const cl of shuffle(exactCls).slice(0,Math.ceil(exactCls.length*twoFrac))){
+  const nTarget=Math.max(2,Math.ceil(exactCls.length*twoFrac));
+  let nDone=0;
+
+  // Stratégie 1 : remplacer un exact par bicolore si l'unicité est conservée
+  for(const cl of shuffle([...exactCls])){
+    if(nDone>=nTarget) break;
     const cb=shuffle(allC.filter(c=>c!==cl.color))[0];
     const nw={...cl,type:'two',ca:cl.color,cb};
     const test=result.map(c=>c===cl?nw:c);
-    const byFl=[[],[],[]];test.forEach(c=>byFl[c.fl].push(c));
-    if(solveFloor(cl.fl,visPosFor(cl.fl),byFl[cl.fl])===1)
-      result[result.indexOf(cl)]=nw;
+    const byFl=test.filter(c=>c.fl===cl.fl);
+    if(solveFloor(cl.fl,visPosFor(cl.fl),byFl)===1){result[result.indexOf(cl)]=nw;nDone++;}
+  }
+
+  // Stratégie 2 : ajouter bicolore sur cellules sans aucun indice (toujours valide car ajoute des contraintes)
+  if(nDone<nTarget){
+    const constrained=new Set(result.map(c=>`${c.fl},${c.pos[0]},${c.pos[1]},${c.ci}`));
+    const allVis=[
+      ...visF0.map(p=>({fl:0,pos:p})),
+      ...visF1.map(p=>({fl:1,pos:p})),
+      ...visF2.map(p=>({fl:2,pos:p})),
+    ];
+    for(const {fl,pos} of shuffle(allVis)){
+      if(nDone>=nTarget) break;
+      const sol=assignment.find(a=>a.fl===fl&&a.pos[0]===pos[0]&&a.pos[1]===pos[1]);
+      if(!sol) continue;
+      for(const ci of shuffle([0,1,2,3])){
+        if(nDone>=nTarget) break;
+        if(constrained.has(`${fl},${pos[0]},${pos[1]},${ci}`)) continue;
+        const cb=shuffle(allC.filter(c=>c!==sol.c[ci]))[0];
+        result.push({type:'two',fl,pos,ci,ca:sol.c[ci],cb});
+        constrained.add(`${fl},${pos[0]},${pos[1]},${ci}`);
+        nDone++;
+      }
+    }
   }
   return result;
 }
@@ -1391,7 +1427,7 @@ function renderPalette(){
       div.appendChild(lbl);
       if(Object.values(placed).includes(block.id)) div.classList.add('used');
       if(isSel) div.classList.add('sel');
-      div.addEventListener('click',()=>clickPalette(block.id));
+      div.addEventListener('click',(e)=>{e.stopPropagation();clickPalette(block.id);});
       cont.appendChild(div);
     });
 
@@ -1484,14 +1520,65 @@ function renderAll(){
 function clickPalette(bid){
   if(!clues) return;
   if(selBlock===bid){
-    selBlock=null;selRot=0; // désélectionner
+    selRot=(selRot+1)%4;blockRots[bid]=selRot;
   } else {
     const entry=Object.entries(placed).find(([,v])=>v===bid);
     if(entry) delete placed[entry[0]];
     selBlock=bid;
-    selRot=blockRots[bid]||0; // restaure la rotation précédente du bloc
+    selRot=blockRots[bid]||0;
   }
   renderAll();
+}
+
+function deselectBlock(){
+  if(!selBlock) return;
+  selBlock=null;selRot=0;
+  renderAll();
+}
+
+function crossFloorCheck(fl,r,c,bid,rot){
+  if(!layout) return true;
+  const block=BMAP[bid]; if(!block) return true;
+  const cols=rotateBlock(block.c,rot);
+  const f1Tile={};
+  for(const [Pf1,Qf1] of layout.f1){
+    [[Pf1,Qf1,0],[Pf1,Qf1+1,1],[Pf1+1,Qf1,2],[Pf1+1,Qf1+1,3]].forEach(([tr,tc,qi])=>{
+      f1Tile[`${tr},${tc}`]={P:Pf1,Q:Qf1,qi};
+    });
+  }
+  if(fl===1){
+    for(const [tr,tc,qi] of [[r,c,0],[r,c+1,1],[r+1,c,2],[r+1,c+1,3]]){
+      const r0=tr>>1,c0=tc>>1,ci0=(tr&1)*2+(tc&1);
+      const s0=`slot-0-${r0}-${c0}`;
+      if(placed[s0]){const fc=rotateBlock(BMAP[placed[s0]].c,placedRot[s0]||0);if(cols[qi]!==fc[ci0]) return false;}
+    }
+    for(const [P2,Q2] of layout.f2){
+      const s2=`slot-2-${P2}-${Q2}`;if(!placed[s2]) continue;
+      const f2c=rotateBlock(BMAP[placed[s2]].c,placedRot[s2]||0);
+      for(const [tr,tc,qi] of [[P2,Q2,0],[P2,Q2+1,1],[P2+1,Q2,2],[P2+1,Q2+1,3]]){
+        const e=f1Tile[`${tr},${tc}`];if(!e||e.P!==r||e.Q!==c) continue;
+        if(cols[e.qi]!==f2c[qi]) return false;
+      }
+    }
+  }
+  if(fl===2){
+    for(const [tr,tc,qi] of [[r,c,0],[r,c+1,1],[r+1,c,2],[r+1,c+1,3]]){
+      const e=f1Tile[`${tr},${tc}`];if(!e) continue;
+      const s1=`slot-1-${e.P}-${e.Q}`;
+      if(placed[s1]){const fc=rotateBlock(BMAP[placed[s1]].c,placedRot[s1]||0);if(cols[qi]!==fc[e.qi]) return false;}
+    }
+  }
+  if(fl===0){
+    for(const [P,Q] of layout.f1){
+      const s1=`slot-1-${P}-${Q}`;if(!placed[s1]) continue;
+      const f1c=rotateBlock(BMAP[placed[s1]].c,placedRot[s1]||0);
+      for(const [tr,tc,qi] of [[P,Q,0],[P,Q+1,1],[P+1,Q,2],[P+1,Q+1,3]]){
+        const r0=tr>>1,c0=tc>>1,ci0=(tr&1)*2+(tc&1);
+        if(r0===r&&c0===c&&cols[ci0]!==f1c[qi]) return false;
+      }
+    }
+  }
+  return true;
 }
 
 function clickSlot(fl,r,c){
@@ -1506,11 +1593,15 @@ function clickSlot(fl,r,c){
     stat(`Mauvais étage ! Ce bloc est de l'étage ${block.f}.`,'#ffaa44');
     return;
   }
+  if(!crossFloorCheck(fl,r,c,selBlock,selRot)){
+    stat(T().cross_floor_err,'#ff6666');
+    return;
+  }
   Object.keys(placed).forEach(k=>{if(placed[k]===selBlock){delete placed[k];delete placedRot[k];}});
   const old=placed[sid],oldRot=placedRot[sid];
   placed[sid]=selBlock;placedRot[sid]=selRot;
   selBlock=old||null;selRot=old?oldRot||0:0;
-  if(old) blockRots[old]=selRot; // restaure la rotation du bloc qu'on vient de reprendre
+  if(old) blockRots[old]=selRot;
   document.getElementById(sid)?.classList.remove('ok','bad');
   renderAll();
 }
@@ -1582,7 +1673,7 @@ function sendFeedback(vote){
 
 function stat(msg,color='#f0dfc0'){
   const el=document.getElementById('status');
-  el.textContent=msg;el.style.color=color;
+  el.innerHTML=msg;el.style.color=color;
 }
 
 const SUN_SVG=`<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="currentColor"/><line x1="8" y1="1" x2="8" y2="3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="8" y1="13" x2="8" y2="15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="1" y1="8" x2="3" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="13" y1="8" x2="15" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="3.1" y1="3.1" x2="4.5" y2="4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="11.5" y1="11.5" x2="12.9" y2="12.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="12.9" y1="3.1" x2="11.5" y2="4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="4.5" y1="11.5" x2="3.1" y2="12.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
