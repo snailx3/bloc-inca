@@ -313,7 +313,7 @@ body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!impor
   <div style="background:#1a0e05;border:2px solid #6a4820;border-radius:12px;padding:32px 36px;min-width:320px;max-width:90vw;position:relative;box-shadow:0 8px 40px rgba(0,0,0,.8);">
     <button onclick="closeSeedModal()" style="position:absolute;top:12px;right:14px;background:none;border:none;color:#907050;font-size:18px;cursor:pointer;line-height:1;padding:2px 6px;" title="Fermer">✕</button>
     <h3 style="color:#d4a855;font-size:.95em;letter-spacing:2px;text-transform:uppercase;margin-bottom:18px;" data-i18n="seed_modal_title">Choisir un seed</h3>
-    <p style="font-size:.75em;color:#7a6040;margin-bottom:14px;line-height:1.5;" data-i18n="seed_modal_desc">Entre un seed pour rejouer ou partager un niveau précis. Laisse vide pour un niveau aléatoire.</p>
+    <p style="font-size:.75em;color:#7a6040;margin-bottom:14px;line-height:1.5;" data-i18n="seed_modal_desc">Entre un seed pour rejouer ou partager un niveau précis.</p>
     <input id="seed-input" type="text" inputmode="text" placeholder="ex: A-42691350 ou 42691350"
       style="width:100%;font-size:13px;padding:8px 12px;background:#0e0803;border:1px solid #6a4020;border-radius:6px;color:#d4a855;font-family:monospace;box-sizing:border-box;margin-bottom:16px;"
       onkeydown="if(event.key==='Enter')applySeed();if(event.key==='Escape')closeSeedModal()">
@@ -339,7 +339,7 @@ const TRANSLATIONS={
     page_title:'Bloc Inca — Générateur de niveaux',
     diff_easy:'Facile', diff_medium:'Moyen', diff_hard:'Difficile', diff_maitre:'Maître', diff_extreme:'Extrême',
     seed_label:'Seed', seed_btn:'Choisir un seed', extreme_reveal:'Révéler les blocs',
-    seed_modal_title:'Choisir un seed', seed_modal_desc:"Entre un seed pour rejouer ou partager un niveau précis. Laisse vide pour un niveau aléatoire.", seed_cancel:'Annuler', seed_ok:'Générer',
+    seed_modal_title:'Choisir un seed', seed_modal_desc:"Entre un seed pour rejouer ou partager un niveau précis.", seed_cancel:'Annuler', seed_ok:'Générer',
     btn_new:'Nouveau niveau', btn_check:'Vérifier', btn_reset:'Réinitialiser',
     hint_label:(n)=>`Indice ${n}/3`, hint_msg:(n)=>`Indice ${n}/3 révélé.`,
     btn_reveal:'Révéler',
@@ -370,7 +370,7 @@ const TRANSLATIONS={
     page_title:'Bloc Inca — Level Generator',
     diff_easy:'Easy', diff_medium:'Medium', diff_hard:'Hard', diff_maitre:'Master', diff_extreme:'Extreme',
     seed_label:'Seed', seed_btn:'Choose seed', extreme_reveal:'Reveal blocks',
-    seed_modal_title:'Choose a seed', seed_modal_desc:'Enter a seed to replay or share a specific level. Leave empty for a random level.', seed_cancel:'Cancel', seed_ok:'Generate',
+    seed_modal_title:'Choose a seed', seed_modal_desc:'Enter a seed to replay or share a specific level.', seed_cancel:'Cancel', seed_ok:'Generate',
     btn_new:'New level', btn_check:'Check', btn_reset:'Reset',
     hint_label:(n)=>`Hint ${n}/3`, hint_msg:(n)=>`Hint ${n}/3 revealed.`,
     btn_reveal:'Reveal',
