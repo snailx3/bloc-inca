@@ -95,6 +95,12 @@ body{font-family:Georgia,'Times New Roman',serif;background:#110a03;color:#f0dfc
                    display:flex;align-items:center;justify-content:center;box-sizing:border-box;
                    font-size:7px;font-weight:bold;color:rgba(255,255,255,.9);pointer-events:none}
 .bcell.covered{opacity:.22;pointer-events:none}
+@keyframes ghost-pulse{
+  0%,100%{border-color:rgba(255,200,80,.4);background:rgba(255,180,40,.05)}
+  50%{border-color:rgba(255,200,80,.9);background:rgba(255,180,40,.18)}}
+.ghost-slot{position:absolute;z-index:10;cursor:pointer;pointer-events:auto;
+  box-sizing:border-box;border:2px dashed rgba(255,200,80,.7);border-radius:6px;
+  animation:ghost-pulse 1.1s ease-in-out infinite}
 
 /* LÉGENDE DES ÉTAGES */
 .floor-legend{display:flex;gap:12px;justify-content:center;margin-bottom:10px;font-size:.7em;color:#907050}
@@ -1397,6 +1403,25 @@ function renderGrid(){
   layout.f2.forEach(([P,Q])=>{
     addSlot(2,P,Q, Q*(BS/2), P*(BS/2));
   });
+
+  // Ghost overlays : slots entièrement couverts du même étage que le bloc sélectionné
+  if(selBlock && BMAP[selBlock]){
+    const selFl=BMAP[selBlock].f;
+    const flLayout=selFl===0?layout.f0:selFl===1?layout.f1:layout.f2;
+    const px=selFl===0?BS:BS/2;
+    flLayout.forEach(([r,c])=>{
+      const covSet=covered[`${selFl},${r},${c}`]||new Set();
+      if(covSet.size!==4) return;
+      const ghost=document.createElement('div');
+      ghost.className='ghost-slot';
+      ghost.style.left=`${c*px}px`;
+      ghost.style.top=`${r*px}px`;
+      ghost.style.width=`${BS}px`;
+      ghost.style.height=`${BS}px`;
+      ghost.addEventListener('click',(e)=>{e.stopPropagation();clickSlot(selFl,r,c);});
+      g.appendChild(ghost);
+    });
+  }
 }
 
 function renderPalette(){
