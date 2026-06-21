@@ -1240,7 +1240,7 @@ function closeSeedModal(){
 }
 function applySeed(){
   const v=document.getElementById('seed-input').value.trim();
-  if(v===''){currentSeed=null;closeSeedModal();generate();return;}
+  if(v===''){closeSeedModal();return;}
   const m=v.match(/^([A-Ea-e])-(\d+)$/);
   if(m){
     const diff=CODE_DIFF[m[1].toUpperCase()];
