@@ -90,8 +90,10 @@ body{font-family:Georgia,'Times New Roman',serif;background:#110a03;color:#f0dfc
 .bcell.letter{background:#191008;border:1px solid #5a4020;font-size:15px;
               font-weight:bold;color:#f0e0a0;user-select:none}
 .bcell.adj  {background:#191008;border:1px solid #5a4020}
-.bcell.adj::after{content:'';position:absolute;width:60%;height:60%;
-                   border:2px solid rgba(255,255,255,.8);border-radius:50%;pointer-events:none}
+.bcell.adj::after{content:attr(data-adjn);position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+                   width:60%;height:60%;border:2px solid rgba(255,255,255,.8);border-radius:50%;
+                   display:flex;align-items:center;justify-content:center;box-sizing:border-box;
+                   font-size:7px;font-weight:bold;color:rgba(255,255,255,.9);pointer-events:none}
 .bcell.covered{opacity:.22;pointer-events:none}
 
 /* LÉGENDE DES ÉTAGES */
@@ -1037,7 +1039,7 @@ function addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty){
   const visByFl=[visF0,visF1,visF2];
   const result=[...clues];
   let adjG=0;
-  const cap={easy:5,medium:5,hard:4,maitre:4,extreme:4}[difficulty]??4;
+  const cap={easy:5,medium:5,hard:3,maitre:1,extreme:1}[difficulty]??1;
 
   for(let fl=0;fl<3;fl++){
     if(adjG>=cap) break;
@@ -1087,9 +1089,10 @@ function addTwoColor(clues,visF0,visF1,visF2,assignment,difficulty){
   const result=[...clues];
   const allC=Object.keys(COL);
   const visPosFor=fl=>fl===0?visF0:fl===1?visF1:visF2;
-  const twoFrac={easy:.30,medium:.35,hard:.28,maitre:.22,extreme:.28}[difficulty]??0;
+  const twoFrac={easy:.30,medium:.35,hard:.28,maitre:0,extreme:0}[difficulty]??0;
   const exactCls=result.filter(c=>c.type==='exact');
-  const nTarget=Math.max(2,Math.ceil(exactCls.length*twoFrac));
+  const nMin={easy:2,medium:2,hard:2,maitre:1,extreme:1}[difficulty]??2;
+  const nTarget=Math.max(nMin,Math.ceil(exactCls.length*twoFrac));
   let nDone=0;
 
   // Stratégie 1 : remplacer un exact par bicolore si l'unicité est conservée
@@ -1139,7 +1142,7 @@ function addNotClues(clues,visF0,visF1,visF2,assignment,difficulty){
   ];
   const revealed=new Set(result.map(cl=>`${cl.fl},${cl.pos[0]},${cl.pos[1]},${cl.ci}`));
   // Moins d'indices NOT pour les niveaux difficiles (ils sont déjà au minimum)
-  const notCap={hard:4,maitre:2,extreme:1}[difficulty]??4;
+  const notCap={hard:3,maitre:1,extreme:0}[difficulty]??4;
   let added=0;
   for(const {fl,pos} of shuffle(visPairs)){
     if(added>=notCap) break;
@@ -1361,7 +1364,7 @@ function renderGrid(){
             case 'not':    cell.style.background=COL[cl.color];cell.classList.add('cross'); break;
             case 'two':    cell.style.setProperty('--ca',COL[cl.ca]);cell.style.setProperty('--cb',COL[cl.cb]);cell.classList.add('two'); break;
             case 'letter': cell.classList.add('letter');cell.textContent=cl.letter; break;
-            case 'adj':    cell.classList.add('adj'); break;
+            case 'adj':    cell.classList.add('adj'); cell.dataset.adjn=String(parseInt(cl.groupId.replace('adj',''))+1); break;
           }
         } else {
           cell.classList.add('noclue');
