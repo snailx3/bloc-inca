@@ -1044,8 +1044,9 @@ function addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty){
   // Le solver adj ne fonctionne que intra-floor → on ne génère que des paires same-floor
   const visByFl=[visF0,visF1,visF2];
   const result=[...clues];
-  let adjG=0;
-  const cap={easy:5,medium:5,hard:3,maitre:1,extreme:1}[difficulty]??1;
+  let adjG=0,adjG2=0;
+  const cap={easy:3,medium:3,hard:2,maitre:1,extreme:1}[difficulty]??1;
+  const capAdd={easy:1,medium:1,hard:0,maitre:0,extreme:0}[difficulty]??0;
 
   // Cellules couvertes par un étage supérieur (ne doivent pas porter d'indice adj visible)
   const covMap=getCovered(layout);
@@ -1087,8 +1088,8 @@ function addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty){
         // Stratégie 2 : ajouter uniquement si les deux cellules sont sans clue (sinon le cercle serait invisible)
         const hasAnyI=result.some(c=>c.fl===fl&&c.pos[0]===pi[0]&&c.pos[1]===pi[1]&&c.ci===cii);
         const hasAnyJ=result.some(c=>c.fl===fl&&c.pos[0]===pj[0]&&c.pos[1]===pj[1]&&c.ci===cij);
-        if(!hasAnyI&&!hasAnyJ){
-          result.push(ni,nj);adjG++;break;
+        if(!hasAnyI&&!hasAnyJ&&adjG2<capAdd){
+          result.push(ni,nj);adjG++;adjG2++;break;
         }
       }
     }
