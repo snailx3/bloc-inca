@@ -1013,6 +1013,11 @@ function genClues(layout,assignment,difficulty){
   // Post-traitement : cercles adjacents (tous niveaux), bicolore + NOT (difficile+)
   clues=addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty);
   clues=addTwoColor(clues,visF0,visF1,visF2,assignment,difficulty);
+  // Supprimer les bicolors redondants : si unique() tient sans eux, ils n'apportent rien
+  for(const cl of shuffle(clues.filter(c=>c.type==='two'))){
+    const test=clues.filter(c=>c!==cl);
+    if(unique(test)) clues=test;
+  }
   if(difficulty==='hard'||difficulty==='maitre'||difficulty==='extreme') clues=addNotClues(clues,visF0,visF1,visF2,assignment,difficulty);
 
   // Maître : 2e passe de réduction ciblée pour limiter les positions forcées à ≤ 2
