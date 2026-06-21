@@ -963,18 +963,27 @@ function genClues(layout,assignment,difficulty){
   // AVANT le pruning. Le pruning travaille ainsi sur des contraintes plus faibles :
   // les bicolors gardés sont genuinement nécessaires (pas de post-conversion).
   if(difficulty==='maitre'||difficulty==='extreme'){
-    const catalogueCols=(fl,ci)=>{
-      const s=new Set();
+    // Filtre le catalogue aux blocs compatibles avec les AUTRES clues du même slot
+    const slotCompatColors=(fl,pos,ci,exclude)=>{
+      const posClues=clues.filter(c=>
+        c.fl===fl&&c.pos[0]===pos[0]&&c.pos[1]===pos[1]&&c.ci!==ci&&c.type==='exact'
+      );
+      const colors=new Set();
       Object.values(BMAP).filter(b=>b.f===fl).forEach(b=>{
-        for(let rot=0;rot<4;rot++) s.add(rotateBlock(b.c,rot)[ci]);
+        for(let rot=0;rot<4;rot++){
+          const rc=rotateBlock(b.c,rot);
+          let ok=true;
+          for(const pc of posClues){if(rc[pc.ci]!==pc.color){ok=false;break;}}
+          if(ok) colors.add(rc[ci]);
+        }
       });
-      return s;
+      return shuffle([...colors].filter(c=>c!==exclude));
     };
     clues=clues.map(cl=>{
       if(cl.type!=='exact') return cl; // lettres et adj conservés
       if(letterAnchors.has(`${cl.fl},${cl.pos[0]},${cl.pos[1]},${cl.ci}`)) return cl; // ancre lettre conservée
-      const possible=shuffle([...catalogueCols(cl.fl,cl.ci)].filter(c=>c!==cl.color));
-      if(!possible.length) return cl; // pas de distractor → rester exact
+      const possible=slotCompatColors(cl.fl,cl.pos,cl.ci,cl.color);
+      if(!possible.length) return cl; // pas de distractor valide → rester exact
       return{...cl,type:'two',ca:cl.color,cb:possible[0]};
     });
   }
