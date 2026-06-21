@@ -987,24 +987,24 @@ function genClues(layout,assignment,difficulty){
     );
   }
 
-  // Réduction : retirer des indices tout en maintenant l'unicité
-  // Pour "maître" : priorité aux indices exact (les plus déterminants → supprimer en premier)
-  const rate={easy:.30,medium:.58,hard:.75,maitre:.85,extreme:.90}[difficulty]||.58;
-  const maxRm=Math.floor(clues.length*rate);
-  const toTry=difficulty==='maitre'
-    ? [...shuffle(clues.filter(c=>c.type==='exact')), ...shuffle(clues.filter(c=>c.type!=='exact'))]
-    : shuffle([...clues]);
-  let rm=0;
-  for(const cl of toTry){
-    if(rm>=maxRm) break;
+  // Phase 1 : élaguer au minimum absolu — retirer tous les indices redondants
+  const allBefore=[...clues];
+  for(const cl of shuffle([...clues])){
     const test=clues.filter(c=>c!==cl);
-    if(unique(test)){clues=test;rm++}
+    if(unique(test)) clues=test;
   }
 
-  // Post-traitement : cercles adjacents + NOT + bicolore (difficile & maître)
+  // Phase 2 : rajouter des indices selon la difficulté (comme Sudoku : facile = plus d'indices)
+  const prunedSet=new Set(clues);
+  const removed=allBefore.filter(cl=>!prunedSet.has(cl));
+  const addFrac={easy:0.80,medium:0.50,hard:0.15,maitre:0,extreme:0}[difficulty]??0;
+  const nAdd=Math.round(removed.length*addFrac);
+  if(nAdd>0) clues=[...clues,...shuffle([...removed]).slice(0,nAdd)];
+
+  // Post-traitement : cercles adjacents (tous niveaux), bicolore + NOT (difficile+)
   clues=addAdjClues(clues,layout,assignment,visF0,visF1,visF2);
-  if(difficulty==='hard'||difficulty==='maitre'||difficulty==='extreme') clues=addTwoColor(clues,visF0,visF1,visF2);
-  if(difficulty==='hard'||difficulty==='maitre'||difficulty==='extreme') clues=addNotClues(clues,visF0,visF1,visF2,assignment);
+  if(difficulty==='hard'||difficulty==='maitre'||difficulty==='extreme') clues=addTwoColor(clues,visF0,visF1,visF2,difficulty);
+  if(difficulty==='hard'||difficulty==='maitre'||difficulty==='extreme') clues=addNotClues(clues,visF0,visF1,visF2,assignment,difficulty);
 
   // Maître : 2e passe de réduction ciblée pour limiter les positions forcées à ≤ 2
   if(difficulty==='maitre'||difficulty==='extreme'){
@@ -1070,12 +1070,14 @@ function addAdjClues(clues,layout,assignment,visF0,visF1,visF2){
 }
 
 // Diagonale deux couleurs : remplace quelques indices exacts restants (difficile)
-function addTwoColor(clues,visF0,visF1,visF2){
+function addTwoColor(clues,visF0,visF1,visF2,difficulty){
   const result=[...clues];
   const allC=Object.keys(COL);
   const visPosFor=fl=>fl===0?visF0:fl===1?visF1:visF2;
   const exactCls=result.filter(c=>c.type==='exact');
-  for(const cl of shuffle(exactCls).slice(0,Math.ceil(exactCls.length*.2))){
+  // Extrême : plus de diagonales (remplace plus d'indices exacts → moins précis)
+  const twoFrac={hard:.12,maitre:.08,extreme:.20}[difficulty]??0;
+  for(const cl of shuffle(exactCls).slice(0,Math.ceil(exactCls.length*twoFrac))){
     const cb=shuffle(allC.filter(c=>c!==cl.color))[0];
     const nw={...cl,type:'two',ca:cl.color,cb};
     const test=result.map(c=>c===cl?nw:c);
@@ -1087,7 +1089,7 @@ function addTwoColor(clues,visF0,visF1,visF2){
 }
 
 // NOT : indices de couleur exclue pour les cellules encore cachées (difficile)
-function addNotClues(clues,visF0,visF1,visF2,assignment){
+function addNotClues(clues,visF0,visF1,visF2,assignment,difficulty){
   const result=[...clues];
   const allC=Object.keys(COL);
   const coveredMap=getCovered(layout);
@@ -1097,13 +1099,15 @@ function addNotClues(clues,visF0,visF1,visF2,assignment){
     ...visF2.map(p=>({fl:2,pos:p})),
   ];
   const revealed=new Set(result.map(cl=>`${cl.fl},${cl.pos[0]},${cl.pos[1]},${cl.ci}`));
+  // Moins d'indices NOT pour les niveaux difficiles (ils sont déjà au minimum)
+  const notCap={hard:4,maitre:2,extreme:1}[difficulty]??4;
   let added=0;
   for(const {fl,pos} of shuffle(visPairs)){
-    if(added>=5) break;
+    if(added>=notCap) break;
     const blocks=levelFloorBlocks[fl];
     const covSet=coveredMap[`${fl},${pos[0]},${pos[1]}`]||new Set();
     for(const ci of shuffle([0,1,2,3])){
-      if(added>=5) break;
+      if(added>=notCap) break;
       if(covSet.has(ci)) continue; // pas d'indice sur cellule recouverte
       if(revealed.has(`${fl},${pos[0]},${pos[1]},${ci}`)) continue;
       const posClues=result.filter(cl=>cl.fl===fl&&cl.pos[0]===pos[0]&&cl.pos[1]===pos[1]);
