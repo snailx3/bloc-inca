@@ -309,6 +309,7 @@ body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!impor
     <p style="font-size:.75em;color:#7a6040;margin-bottom:14px;line-height:1.5;" data-i18n="seed_modal_desc">Entre un seed pour rejouer ou partager un niveau précis. Laisse vide pour un niveau aléatoire.</p>
     <input id="seed-input" type="number" placeholder="ex: 42691350"
       style="width:100%;font-size:13px;padding:8px 12px;background:#0e0803;border:1px solid #6a4020;border-radius:6px;color:#d4a855;font-family:monospace;box-sizing:border-box;margin-bottom:16px;"
+      placeholder="ex: A-42691350 ou 42691350"
       onkeydown="if(event.key==='Enter')applySeed();if(event.key==='Escape')closeSeedModal()">
     <div style="display:flex;gap:10px;justify-content:flex-end;">
       <button onclick="closeSeedModal()" style="font-size:12px;padding:7px 18px;background:#1a0e05;border:1px solid #4a2808;border-radius:6px;color:#7a5030;cursor:pointer;" data-i18n="seed_cancel">Annuler</button>
@@ -1154,7 +1155,8 @@ let lastDiff='medium',lastForced=0;
 let hintCount=0;
 let currentSeed=null;
 function mulberry32(a){let s=a|0;return function(){s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-const DIFF_CODE={easy:'F',medium:'M',hard:'D',maitre:'Mt',extreme:'X'};
+const DIFF_CODE={easy:'A',medium:'B',hard:'C',maitre:'D',extreme:'E'};
+const CODE_DIFF=Object.fromEntries(Object.entries(DIFF_CODE).map(([d,c])=>[c,d]));
 function updateSeedDisplay(s,diff){const el=document.getElementById('seed-display');if(!el)return;if(s==null){el.textContent='—';return;}const code=DIFF_CODE[diff]||'';el.textContent=code?`#${code}-${s}`:`#${s}`;}
 function openSeedModal(){
   const m=document.getElementById('seed-modal');
@@ -1167,14 +1169,22 @@ function closeSeedModal(){
 }
 function applySeed(){
   const v=document.getElementById('seed-input').value.trim();
-  currentSeed=v===''?null:(parseInt(v,10)>>>0||0);
+  if(v===''){currentSeed=null;closeSeedModal();generate();return;}
+  const m=v.match(/^([A-Ea-e])-(\d+)$/);
+  if(m){
+    const diff=CODE_DIFF[m[1].toUpperCase()];
+    if(diff) document.getElementById('diff').value=diff;
+    currentSeed=parseInt(m[2],10)>>>0;
+  } else {
+    currentSeed=parseInt(v,10)>>>0||0;
+  }
   closeSeedModal();
   generate();
 }
 function copySeed(){
   const txt=document.getElementById('seed-display').textContent;
   if(txt==='—') return;
-  const val=txt.replace(/^#[A-Za-z]+-/,'').replace('#','');
+  const val=txt.replace(/^#/,''); // copie "A-12345" complet (sans #)
   const btn=document.getElementById('btn-copy-seed');
   const ok=()=>{btn.textContent='✓';btn.style.color='#6abf6a';setTimeout(()=>{btn.textContent='⧉';btn.style.color='#a07040';},1500);};
   const fallback=()=>{
