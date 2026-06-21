@@ -41,8 +41,8 @@ body{font-family:Georgia,'Times New Roman',serif;background:#110a03;color:#f0dfc
 
 #status{text-align:center;margin:8px 0;min-height:20px;font-size:.85em}
 
-.wrap{display:flex;gap:18px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
-.palette-col{display:flex;flex-direction:column;gap:0;flex-basis:530px;flex-shrink:0;max-width:100%}
+.wrap{display:flex;gap:18px;align-items:flex-start;justify-content:center;flex-wrap:wrap;max-width:1280px;margin:0 auto;width:100%;box-sizing:border-box;padding:0 18px}
+.palette-col{display:flex;flex-direction:column;gap:0;flex-basis:530px;flex-shrink:0;flex-grow:1;max-width:100%}
 
 /* CARTE DE NIVEAU */
 .card{background:#0a0602;border:3px solid #6a4820;border-radius:10px;padding:18px 24px;min-width:380px;flex-grow:1}
@@ -355,7 +355,7 @@ const TRANSLATIONS={
     card_title_fmt:(d,c,f)=>`${d} — ${c} indices${f}`,
     forced_sfx:(n)=>` · ${n} départ${n!==1?'s':''}`,
     check_win:(ok,tot)=>`🎉 Solution parfaite (${ok}/${tot}) ! Félicitations !`,
-    check_partial:(ok,tot)=>`${ok}/${tot} corrects — continuez !`,
+    check_partial:(ok,wrong,tot)=>`${ok}/${tot} corrects${wrong?` · ${wrong} incorrect${wrong>1?'s':''}`:''}`,
     reveal_msg:'Solution révélée.',
     reset_msg:'Plateau réinitialisé.',
     tagline:'Générateur de niveaux gratuit pour le jeu de société Bloc Inca.<br>4 niveaux de difficulté, puzzles uniques à chaque partie.<br>Un bug, une suggestion ? <a href="mailto:contact@ledoudi.com" style="color:inherit;text-decoration:underline;text-underline-offset:2px;">Contactez-nous directement.</a>',
@@ -385,7 +385,7 @@ const TRANSLATIONS={
     card_title_fmt:(d,c,f)=>`${d} — ${c} clues${f}`,
     forced_sfx:(n)=>` · ${n} start${n!==1?'s':''}`,
     check_win:(ok,tot)=>`🎉 Perfect solution (${ok}/${tot})! Congratulations!`,
-    check_partial:(ok,tot)=>`${ok}/${tot} correct — keep going!`,
+    check_partial:(ok,wrong,tot)=>`${ok}/${tot} correct${wrong?` · ${wrong} incorrect`:''}`,
     reveal_msg:'Solution revealed.',
     reset_msg:'Board reset.',
     tagline:'Free level generator for the Bloc Inca board game.<br>4 difficulty levels, unique puzzles every time.<br>A bug, a suggestion? <a href="mailto:contact@ledoudi.com" style="color:inherit;text-decoration:underline;text-underline-offset:2px;">Contact us directly.</a>',
@@ -1484,8 +1484,7 @@ function renderAll(){
 function clickPalette(bid){
   if(!clues) return;
   if(selBlock===bid){
-    selRot=(selRot+1)%4;
-    blockRots[bid]=selRot; // persiste la rotation même après déselect
+    selBlock=null;selRot=0; // désélectionner
   } else {
     const entry=Object.entries(placed).find(([,v])=>v===bid);
     if(entry) delete placed[entry[0]];
@@ -1520,7 +1519,7 @@ function clickSlot(fl,r,c){
 function check(){
   if(!solution||!layout) return;
   const allSlots=solution.map(({fl,pos})=>({fl,r:pos[0],c:pos[1]}));
-  let ok=0;
+  let ok=0,wrong=0;
   allSlots.forEach(({fl,r,c})=>{
     const sid=`slot-${fl}-${r}-${c}`;
     const el=document.getElementById(sid);if(!el) return;
@@ -1528,10 +1527,10 @@ function check(){
     const sol=solution.find(s=>s.fl===fl&&s.pos[0]===r&&s.pos[1]===c);
     const pid=placed[sid];
     if(pid&&sol&&pid===sol.block.id&&(placedRot[sid]||0)===sol.rot){el.classList.add('ok');ok++}
-    else if(pid) el.classList.add('bad');
+    else if(pid){el.classList.add('bad');wrong++}
   });
   if(ok===allSlots.length) stat(T().check_win(ok,allSlots.length),'#4cff4c');
-  else stat(T().check_partial(ok,allSlots.length),'#ffaa44');
+  else stat(T().check_partial(ok,wrong,allSlots.length),'#ffaa44');
 }
 
 // ── RÉVÉLER ──────────────────────────────────────────────────────────────────
