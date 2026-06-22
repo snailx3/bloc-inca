@@ -93,8 +93,9 @@ body{font-family:Georgia,'Times New Roman',serif;background:#110a03;color:#f0dfc
 .bcell.adj::after{content:attr(data-adjn);position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
                    width:60%;height:60%;border:2px solid rgba(255,255,255,.8);border-radius:50%;
                    display:flex;align-items:center;justify-content:center;box-sizing:border-box;
-                   font-size:7px;font-weight:bold;color:rgba(255,255,255,.9);pointer-events:none}
+                   font-size:11px;font-weight:bold;color:rgba(255,255,255,.9);pointer-events:none}
 .bcell.covered{opacity:.22;pointer-events:none}
+.bslot.peeking{box-shadow:inset 0 0 0 2px rgba(255,200,100,.55)}
 .ghost-slot{position:absolute;z-index:10;cursor:pointer;pointer-events:auto;
   box-sizing:border-box;border-radius:6px}
 .bslot.dimmed{opacity:.18;pointer-events:none}
@@ -256,6 +257,12 @@ body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!impor
     <svg id="iso-svg" viewBox="0 0 200 120" width="200" height="120"
          style="display:block;margin:0 auto 52px;overflow:visible"></svg>
 
+    <div style="text-align:center;margin-bottom:8px">
+      <button id="btn-highlight" onclick="toggleHighlight()"
+        style="font-size:10px;padding:3px 10px;background:#1e1208;border:1px solid #6a4020;border-radius:4px;color:#c09050;cursor:pointer;transition:color .15s,border-color .15s;"
+        data-i18n="btn_highlight">Surbrillance indices</button>
+    </div>
+
     <!-- Vue unifiée : vue du dessus empilée -->
     <div style="display:flex;justify-content:center">
       <div class="grid-wrap">
@@ -340,7 +347,7 @@ const TRANSLATIONS={
     diff_easy:'Facile', diff_medium:'Moyen', diff_hard:'Difficile', diff_maitre:'Maître', diff_extreme:'Extrême',
     seed_label:'Seed', seed_btn:'Choisir un seed', extreme_reveal:'Révéler les blocs',
     seed_modal_title:'Choisir un seed', seed_modal_desc:"Entre un seed pour rejouer ou partager un niveau précis.", seed_cancel:'Annuler', seed_ok:'Générer',
-    btn_new:'Nouveau niveau', btn_check:'Vérifier', btn_reset:'Réinitialiser',
+    btn_new:'Nouveau niveau', btn_check:'Vérifier', btn_reset:'Réinitialiser', btn_highlight:'Surbrillance indices',
     hint_label:(n)=>`Indice ${n}/3`, hint_msg:(n)=>`Indice ${n}/3 révélé.`,
     btn_reveal:'Révéler',
     status_start:'Cliquez sur « Nouveau niveau » pour commencer !',
@@ -371,7 +378,7 @@ const TRANSLATIONS={
     diff_easy:'Easy', diff_medium:'Medium', diff_hard:'Hard', diff_maitre:'Master', diff_extreme:'Extreme',
     seed_label:'Seed', seed_btn:'Choose seed', extreme_reveal:'Reveal blocks',
     seed_modal_title:'Choose a seed', seed_modal_desc:'Enter a seed to replay or share a specific level.', seed_cancel:'Cancel', seed_ok:'Generate',
-    btn_new:'New level', btn_check:'Check', btn_reset:'Reset',
+    btn_new:'New level', btn_check:'Check', btn_reset:'Reset', btn_highlight:'Highlight clues',
     hint_label:(n)=>`Hint ${n}/3`, hint_msg:(n)=>`Hint ${n}/3 revealed.`,
     btn_reveal:'Reveal',
     status_start:'Click "New level" to start!',
@@ -1032,6 +1039,29 @@ function genClues(layout,assignment,difficulty){
     if(unique(test)) clues=test;
   }
 
+  // REFONTE : ancres lettre orphelines (letter siblings pruned) → convertir en bicolor
+  if(difficulty==='maitre'||difficulty==='extreme'){
+    for(const cl of shuffle(clues.filter(c=>c.type==='exact'&&letterAnchors.has(`${c.fl},${c.pos[0]},${c.pos[1]},${c.ci}`)))){
+      const letter=c2l[cl.color];
+      if(letter&&clues.some(c=>c.type==='letter'&&c.letter===letter&&c.fl===cl.fl)) continue;
+      const posClues=clues.filter(c=>c.fl===cl.fl&&c.pos[0]===cl.pos[0]&&c.pos[1]===cl.pos[1]&&c.ci!==cl.ci&&(c.type==='exact'||c.type==='two'));
+      const avail=new Set();
+      Object.values(BMAP).filter(b=>b.f===cl.fl).forEach(b=>{
+        for(let rot=0;rot<4;rot++){
+          const rc=rotateBlock(b.c,rot);
+          let ok=true;
+          for(const pc of posClues){const v=rc[pc.ci];if(pc.type==='exact'&&v!==pc.color){ok=false;break;}if(pc.type==='two'&&v!==pc.ca&&v!==pc.cb){ok=false;break;}}
+          if(ok) avail.add(rc[cl.ci]);
+        }
+      });
+      const possible=shuffle([...avail].filter(c=>c!==cl.color));
+      if(!possible.length) continue;
+      const nw={...cl,type:'two',ca:cl.color,cb:possible[0]};
+      const test=clues.map(c=>c===cl?nw:c);
+      if(unique(test)) clues=test;
+    }
+  }
+
   // Phase 2 : rajouter des indices selon la difficulté (comme Sudoku : facile = plus d'indices)
   const prunedSet=new Set(clues);
   const removed=allBefore.filter(cl=>!prunedSet.has(cl));
@@ -1266,6 +1296,8 @@ let layout=null,solution=null,clues=null;
 let selBlock=null,selRot=0,placed={},placedRot={},blockRots={};
 let lastDiff='medium',lastForced=0;
 let hintCount=0;
+let hintAddedClues=0;
+let highlightMode=false;
 let currentSeed=null;
 function mulberry32(a){let s=a|0;return function(){s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const DIFF_CODE={easy:'A',medium:'B',hard:'C',maitre:'D',extreme:'E'};
@@ -1311,6 +1343,14 @@ function copySeed(){
   else{fallback();}
 }
 
+// ── SURBRILLANCE INDICES ──────────────────────────────────────────────────────
+function toggleHighlight(){
+  highlightMode=!highlightMode;
+  const btn=document.getElementById('btn-highlight');
+  if(btn){btn.style.borderColor=highlightMode?'#d4a855':'#6a4020';btn.style.color=highlightMode?'#d4a855':'#c09050';}
+  renderGrid();
+}
+
 // ── INDICE PROGRESSIF ────────────────────────────────────────────────────────
 function refreshHintButton(){
   const btn=document.getElementById('btn-hint');
@@ -1322,19 +1362,26 @@ function hint(){
   if(!solution||!layout) return;
   if(hintCount>=3){reveal();return;}
 
-  // Trouver les blocs non encore correctement placés
   const unplaced=solution.filter(({fl,pos,block,rot})=>{
     const sid=`slot-${fl}-${pos[0]}-${pos[1]}`;
     return placed[sid]!==block.id||(placedRot[sid]||0)!==rot;
   });
   if(unplaced.length===0){hintCount=3;refreshHintButton();reveal();return;}
 
-  // Sélectionner un bloc aléatoire et le placer
   const pick=unplaced[0|Math.random()*unplaced.length];
-  const sid=`slot-${pick.fl}-${pick.pos[0]}-${pick.pos[1]}`;
-  Object.keys(placed).forEach(k=>{if(placed[k]===pick.block.id){delete placed[k];delete placedRot[k];}});
-  placed[sid]=pick.block.id;
-  placedRot[sid]=pick.rot;
+  if(hintCount===0){
+    // Indice 1/3 : révèle 2 quadrants colorés d'un bloc aléatoire
+    shuffle([0,1,2,3]).slice(0,2).forEach(qi=>{
+      clues.push({type:'exact',fl:pick.fl,pos:pick.pos,ci:qi,color:pick.c[qi]});
+    });
+    hintAddedClues=2;
+  } else {
+    // Indice 2/3 et 3/3 : place un bloc entier
+    const sid=`slot-${pick.fl}-${pick.pos[0]}-${pick.pos[1]}`;
+    Object.keys(placed).forEach(k=>{if(placed[k]===pick.block.id){delete placed[k];delete placedRot[k];}});
+    placed[sid]=pick.block.id;
+    placedRot[sid]=pick.rot;
+  }
   hintCount++;
   selBlock=null;selRot=0;
   refreshHintButton();
@@ -1368,7 +1415,8 @@ function generate(){
       } while(clues.length>maxClues && genAttempt<8);
     }finally{Math.random=origRand;}
     if(!layout||!solution){stat(T().gen_fail,'#ff6666');return}
-    selBlock=null;selRot=0;placed={};placedRot={};blockRots={};hintCount=0;
+    selBlock=null;selRot=0;placed={};placedRot={};blockRots={};hintCount=0;hintAddedClues=0;
+    if(highlightMode){highlightMode=false;const hb=document.getElementById('btn-highlight');if(hb){hb.style.borderColor='#6a4020';hb.style.color='#c09050';}}
     // Extrême : palette floutée jusqu'à révélation
     const isExtreme=diff==='extreme';
     document.getElementById('palette-blur')?.remove();
@@ -1424,7 +1472,8 @@ function renderGrid(){
 
     const pid=placed[sid];
     const pbRaw=pid?BMAP[pid]:null;
-    const pbColors=pbRaw?rotateBlock(pbRaw.c,placedRot[sid]||0):null;
+    const pbColors=pbRaw&&!highlightMode?rotateBlock(pbRaw.c,placedRot[sid]||0):null;
+    if(pbRaw&&highlightMode) div.classList.add('peeking');
     const covSet=covered[`${fl},${r},${c}`]||new Set();
     if(selBlock&&BMAP[selBlock]&&BMAP[selBlock].f!==fl) div.classList.add('dimmed');
 
@@ -1750,8 +1799,11 @@ function reveal(){
 }
 
 function resetPlaced(){
+  if(hintAddedClues>0){clues.splice(-hintAddedClues);hintAddedClues=0;}
+  hintCount=0;
   placed={};placedRot={};blockRots={};selBlock=null;selRot=0;
   document.querySelectorAll('.bslot').forEach(e=>e.classList.remove('ok','bad'));
+  refreshHintButton();
   renderAll();
   stat(T().reset_msg,'#f0dfc0');
 }
