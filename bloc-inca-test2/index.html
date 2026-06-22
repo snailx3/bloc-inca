@@ -1812,8 +1812,9 @@ function renderIso(){
   const FLINE=['#00000066','#00000055','#ffffff55'];
 
   const fv=v=>v.toFixed(1);
-  const P=([x,y])=>`${fv(x)},${fv(y)}`;
+  const Pt=([x,y])=>`${fv(x)},${fv(y)}`;
   let s='';
+  let xMin=Infinity,xMax=-Infinity,yMin=Infinity,yMax=-Infinity;
 
   for(const{r,c,h,fl} of items){
     const o=isoC(r,c,h+1);
@@ -1829,18 +1830,29 @@ function renderIso(){
     const SW2=[o.x-TW,   o.y+BH];
     const BOT=[o.x,      o.y+TH+BH];
 
-    s+=`<polygon points="${[E,S,BOT,SE2].map(P).join(' ')}" fill="${SIDE_R[fl]}" stroke="#00000099" stroke-width="1"/>`;
-    s+=`<polygon points="${[W2,S,BOT,SW2].map(P).join(' ')}" fill="${SIDE_L[fl]}" stroke="#00000099" stroke-width="1"/>`;
-    s+=`<polygon points="${[N,E,S,W2].map(P).join(' ')}" fill="${FTOP[fl]}" stroke="#000000bb" stroke-width="1.5"/>`;
+    // Bounding box réel du contenu rendu
+    for(const[px,py] of [N,E,S,W2,SE2,SW2,BOT]){
+      if(px<xMin)xMin=px; if(px>xMax)xMax=px;
+      if(py<yMin)yMin=py; if(py>yMax)yMax=py;
+    }
+
+    s+=`<polygon points="${[E,S,BOT,SE2].map(Pt).join(' ')}" fill="${SIDE_R[fl]}" stroke="#00000099" stroke-width="1"/>`;
+    s+=`<polygon points="${[W2,S,BOT,SW2].map(Pt).join(' ')}" fill="${SIDE_L[fl]}" stroke="#00000099" stroke-width="1"/>`;
+    s+=`<polygon points="${[N,E,S,W2].map(Pt).join(' ')}" fill="${FTOP[fl]}" stroke="#000000bb" stroke-width="1.5"/>`;
     s+=`<line x1="${fv(mNW[0])}" y1="${fv(mNW[1])}" x2="${fv(mSE[0])}" y2="${fv(mSE[1])}" stroke="${FLINE[fl]}" stroke-width=".8"/>`;
     s+=`<line x1="${fv(mNE[0])}" y1="${fv(mNE[1])}" x2="${fv(mSW[0])}" y2="${fv(mSW[1])}" stroke="${FLINE[fl]}" stroke-width=".8"/>`;
   }
 
-  const displayW=500;
-  const displayH=Math.round(H*displayW/W);
+  // viewBox serré sur le contenu réel, même échelle qu'avec W→500px
+  const pad=TH;
+  const vbX=xMin-pad, vbY=yMin-pad;
+  const vbW=xMax-xMin+pad*2, vbH=yMax-yMin+pad*2;
+  const scale=500/W;
+  const displayW=Math.max(120,Math.round(vbW*scale));
+  const displayH=Math.round(vbH*scale);
   el.setAttribute('width',displayW);
   el.setAttribute('height',displayH);
-  el.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  el.setAttribute('viewBox',`${fv(vbX)} ${fv(vbY)} ${fv(vbW)} ${fv(vbH)}`);
   el.innerHTML=s;
 }
 
