@@ -559,6 +559,32 @@ const ROT_MAP=[[0,1,2,3],[2,0,3,1],[3,2,1,0],[1,3,0,2]];
 function rotateBlock(c,rot){const m=ROT_MAP[rot&3];return[c[m[0]],c[m[1]],c[m[2]],c[m[3]]];}
 
 // ── DISPOSITION ──────────────────────────────────────────────────────────────
+// Génère des blocs F0 en coordonnées DE TUILES (pas de blocs 2×).
+// Chaque bloc occupe 2×2 tuiles ; deux blocs se touchent sur une arête si
+// |da|=2,|db|≤1 ou |db|=2,|da|≤1 (inclut les décalages d'une tuile).
+// Non-chevauchement : NOT(|da|≤1 AND |db|≤1).
+function growShapeF0(count){
+  const ADJ=[[-2,-1],[-2,0],[-2,1],[2,-1],[2,0],[2,1],[-1,-2],[0,-2],[1,-2],[-1,2],[0,2],[1,2]];
+  function ol(pos,a,b){return pos.some(([a2,b2])=>Math.abs(a-a2)<=1&&Math.abs(b-b2)<=1);}
+  for(let t=0;t<600;t++){
+    const pos=[[0,0]];
+    const front=new Map();
+    function addN([a,b]){for(const[da,db] of ADJ){const na=a+da,nb=b+db,k=`${na},${nb}`;if(!pos.some(p=>p[0]===na&&p[1]===nb)&&!front.has(k)&&!ol(pos,na,nb))front.set(k,[na,nb]);}}
+    addN([0,0]);
+    while(pos.length<count&&front.size>0){
+      const ks=[...front.keys()];
+      const p=front.get(ks[0|Math.random()*ks.length]);
+      front.delete(`${p[0]},${p[1]}`);
+      if(ol(pos,p[0],p[1])) continue;
+      pos.push(p);
+      for(const[k,[na,nb]] of [...front])if(ol(pos,na,nb))front.delete(k);
+      addN(p);
+    }
+    if(pos.length===count) return pos;
+  }
+  return null;
+}
+
 function growShape(count,pool=null){
   for(let t=0;t<200;t++){
     if(!pool){
@@ -608,18 +634,19 @@ function makeLayout(diff='medium'){
   for(let a=0;a<400;a++){
     const nf2planned=pick(cfg.nf2);
     const nf0=pick(cfg.nf0);
-    const f0=growShape(nf0);
+    const f0=growShapeF0(nf0);
     if(!f0) continue;
 
-    // Jeu de tuiles F0 (coordonnées globales de tuiles)
+    // Jeu de tuiles F0 — F0 est maintenant en coordonnées TUILES (pas de blocs 2×)
     const f0TileSet=new Set();
-    for(const[r,c] of f0){
-      f0TileSet.add(`${2*r},${2*c}`);   f0TileSet.add(`${2*r},${2*c+1}`);
-      f0TileSet.add(`${2*r+1},${2*c}`); f0TileSet.add(`${2*r+1},${2*c+1}`);
+    for(const[a,b] of f0){
+      f0TileSet.add(`${a},${b}`);   f0TileSet.add(`${a},${b+1}`);
+      f0TileSet.add(`${a+1},${b}`); f0TileSet.add(`${a+1},${b+1}`);
     }
 
-    // Positions F1 valides : carrés 2×2 de tuiles F0, hors tour (P&Q pairs = même bloc F0, couleurs incompatibles)
-    const validF1=validStraddles(f0TileSet,4).filter(([P,Q])=>!(P%2===0&&Q%2===0));
+    // Positions F1 valides : carrés 2×2 de tuiles F0, hors position exacte d'un bloc F0
+    const f0BlkSet=new Set(f0.map(([a,b])=>`${a},${b}`));
+    const validF1=validStraddles(f0TileSet,4).filter(([P,Q])=>!f0BlkSet.has(`${P},${Q}`));
     const nf1=Math.min(pick(cfg.nf1),validF1.length);
     const f1=nf1>0?pickSubsetNO(nf1,validF1):[];
     if(nf1>0&&!f1) continue;
@@ -643,14 +670,15 @@ function makeLayout(diff='medium'){
     if(diff==='lab'&&((f1||[]).length<4||(f2||[]).length<3)) continue;
 
     const rs=f0.map(p=>p[0]),cs=f0.map(p=>p[1]);
-    const h=Math.max(...rs)-Math.min(...rs)+1,w=Math.max(...cs)-Math.min(...cs)+1;
+    const h=Math.max(...rs)-Math.min(...rs)+2,w=Math.max(...cs)-Math.min(...cs)+2;
     if(Math.max(h/w,w/h)>2.5) continue;
     const mr=Math.min(...rs),mc=Math.min(...cs);
-    const shF0=([r,c])=>[r-mr,c-mc];
-    const shTile=([P,Q])=>[P-2*mr,Q-2*mc]; // tuiles décalées de 2× le décalage bloc
+    // F0 et F1/F2 sont tous en coords tuiles → même décalage
+    const shF0=([a,b])=>[a-mr,b-mc];
+    const shTile=([P,Q])=>[P-mr,Q-mc];
     const sf0=f0.map(shF0),sf1=(f1||[]).map(shTile),sf2=(f2||[]).map(shTile);
-    // Garde-fou : chaque tuile F1/F2 doit reposer sur ≥ 3 tuiles du dessous (invariant 3-support)
-    const tf0=new Set(sf0.flatMap(([r,c])=>[[2*r,2*c],[2*r,2*c+1],[2*r+1,2*c],[2*r+1,2*c+1]].map(p=>p.join(','))));
+    // Garde-fou : chaque tuile F1/F2 doit reposer sur 4 tuiles du dessous
+    const tf0=new Set(sf0.flatMap(([a,b])=>[[a,b],[a,b+1],[a+1,b],[a+1,b+1]].map(p=>p.join(','))));
     const tf1=new Set(sf1.flatMap(([P,Q])=>[[P,Q],[P,Q+1],[P+1,Q],[P+1,Q+1]].map(p=>p.join(','))));
     const ok1=sf1.every(([P,Q])=>[[P,Q],[P,Q+1],[P+1,Q],[P+1,Q+1]].filter(([tr,tc])=>tf0.has(`${tr},${tc}`)).length>=4);
     const ok2=sf2.every(([P,Q])=>[[P,Q],[P,Q+1],[P+1,Q],[P+1,Q+1]].filter(([tr,tc])=>tf1.has(`${tr},${tc}`)).length>=4);
@@ -701,9 +729,12 @@ function _tryPhysical(layout){
   const f1Rot=layout.f1.map(()=>0|Math.random()*4);
 
   // 2. Calculer les contraintes de coins F0 imposées par F1
-  // Support 3-tuiles : une tuile F1 peut dépasser un coin sans F0 dessous.
-  // On ne contraint que les F0 blocs qui existent réellement dans le layout.
-  const f0PosSet=new Set(layout.f0.map(([r,c])=>`${r},${c}`));
+  // Lookup inverse tuile→(pos F0, cell-index) — F0 en coords tuiles
+  const tileToF0={};
+  for(const[a,b] of layout.f0){
+    tileToF0[`${a},${b}`]=[a,b,0];   tileToF0[`${a},${b+1}`]=[a,b,1];
+    tileToF0[`${a+1},${b}`]=[a,b,2]; tileToF0[`${a+1},${b+1}`]=[a,b,3];
+  }
   const req={};
   let conflict=false;
   function addReq(r,c,ci,col){
@@ -715,8 +746,8 @@ function _tryPhysical(layout){
     const[P,Q]=layout.f1[i]; // coordonnées globales de tuiles
     const fc=rotateBlock(f1Pick[i].c,f1Rot[i]);
     [[P,Q,0],[P,Q+1,1],[P+1,Q,2],[P+1,Q+1,3]].forEach(([tr,tc,qi])=>{
-      const f0r=tr>>1,f0c=tc>>1;
-      if(f0PosSet.has(`${f0r},${f0c}`)) addReq(f0r,f0c,(tr&1)*2+(tc&1),fc[qi]);
+      const e=tileToF0[`${tr},${tc}`];
+      if(e) addReq(e[0],e[1],e[2],fc[qi]);
     });
   }
   if(conflict) return null;
@@ -846,7 +877,12 @@ function _tryPhysicalLab(layout){
     return false;
   };
 
-  const f0PosSetL=new Set(layout.f0.map(([r,c])=>`${r},${c}`));
+  // Lookup inverse tuile→(pos F0, cell-index) — F0 en coords tuiles
+  const tileToF0L={};
+  for(const[a,b] of layout.f0){
+    tileToF0L[`${a},${b}`]=[a,b,0];   tileToF0L[`${a},${b+1}`]=[a,b,1];
+    tileToF0L[`${a+1},${b}`]=[a,b,2]; tileToF0L[`${a+1},${b+1}`]=[a,b,3];
+  }
   for(const rotCombo of rotOrder){
     const f1Rot=[rotCombo&3,(rotCombo>>2)&3,(rotCombo>>4)&3,(rotCombo>>6)&3];
     const f1TileColor={};
@@ -856,9 +892,9 @@ function _tryPhysicalLab(layout){
       const[P,Q]=layout.f1[i];
       const fc=rotateBlock(f1Perm[i].c,f1Rot[i]);
       [[P,Q,0],[P,Q+1,1],[P+1,Q,2],[P+1,Q+1,3]].forEach(([tr,tc,qi])=>{
-        const f0r=tr>>1,f0c=tc>>1;
-        const rk=`${f0r},${f0c},${(tr&1)*2+(tc&1)}`;
-        if(f0PosSetL.has(`${f0r},${f0c}`)){
+        const e=tileToF0L[`${tr},${tc}`];
+        if(e){
+          const rk=`${e[0]},${e[1]},${e[2]}`;
           if(req[rk]!==undefined&&req[rk]!==fc[qi]) conflict=true;
           else req[rk]=fc[qi];
         }
@@ -914,17 +950,19 @@ function getVisible(layout){
 // F1(r,c) recouvre : F0(r,c)[3]=BR, F0(r,c+1)[2]=BL, F0(r+1,c)[1]=TR, F0(r+1,c+1)[0]=TL
 function getCovered(layout){
   const cov={};
-  // Chaque tuile F1 à [P,Q] couvre le quadrant correspondant du bloc F0 parent.
-  // Support 3-tuiles : une tuile F1 peut dépasser un coin sans F0 → on n'enregistre
-  // la couverture que si le bloc F0 existe réellement dans le layout.
-  const f0PosSet=new Set(layout.f0.map(([r,c])=>`${r},${c}`));
+  // Lookup inverse tuile→(bloc F0, cell-index) — F0 en coords tuiles
+  const tileToF0={};
+  for(const[a,b] of layout.f0){
+    tileToF0[`${a},${b}`]=[a,b,0];   tileToF0[`${a},${b+1}`]=[a,b,1];
+    tileToF0[`${a+1},${b}`]=[a,b,2]; tileToF0[`${a+1},${b+1}`]=[a,b,3];
+  }
   for(const[P,Q] of layout.f1){
-    [[P,Q,0],[P,Q+1,1],[P+1,Q,2],[P+1,Q+1,3]].forEach(([tr,tc])=>{
-      const br=tr>>1,bc=tc>>1,qi=(tr&1)*2+(tc&1);
-      if(!f0PosSet.has(`${br},${bc}`)) return; // coin libre → pas de F0 à couvrir
-      const key=`0,${br},${bc}`;
+    [[P,Q],[P,Q+1],[P+1,Q],[P+1,Q+1]].forEach(([tr,tc])=>{
+      const e=tileToF0[`${tr},${tc}`];
+      if(!e) return;
+      const key=`0,${e[0]},${e[1]}`;
       if(!cov[key]) cov[key]=new Set();
-      cov[key].add(qi);
+      cov[key].add(e[2]);
     });
   }
   // Carte tuile→bloc F1 pour les F2
@@ -1140,12 +1178,18 @@ function genClues(layout,assignment,difficulty){
     const byFl=[[],[],[]];
     testClues.forEach(cl=>byFl[cl.fl].push(cl));
     // Contraintes implicites F1→F0 : tuile F1[qi] révèle la couleur du quadrant F0 sous-jacent.
+    const tileToF0u={};
+    for(const[a,b] of layout.f0){
+      tileToF0u[`${a},${b}`]=[a,b,0];   tileToF0u[`${a},${b+1}`]=[a,b,1];
+      tileToF0u[`${a+1},${b}`]=[a,b,2]; tileToF0u[`${a+1},${b+1}`]=[a,b,3];
+    }
     const aug0=[...byFl[0]];
     for(const[P,Q] of layout.f1){
       const s1=assignment.find(a=>a.fl===1&&a.pos[0]===P&&a.pos[1]===Q);
       if(!s1) continue;
       [[P,Q,0],[P,Q+1,1],[P+1,Q,2],[P+1,Q+1,3]].forEach(([tr,tc,qi])=>{
-        aug0.push({type:'exact',fl:0,pos:[tr>>1,tc>>1],ci:(tr&1)*2+(tc&1),color:s1.c[qi]});
+        const e=tileToF0u[`${tr},${tc}`];
+        if(e) aug0.push({type:'exact',fl:0,pos:[e[0],e[1]],ci:e[2],color:s1.c[qi]});
       });
     }
     // Contraintes implicites F2→F1
@@ -1638,11 +1682,12 @@ function renderGrid(){
   g.innerHTML='';
   if(!layout){g.style.cssText='';return}
 
-  const maxR=Math.max(...layout.f0.map(p=>p[0]));
-  const maxC=Math.max(...layout.f0.map(p=>p[1]));
-  // F0 occupe (maxC+1)×(maxR+1) blocs ; F1/F2 tiennent dans cet espace
-  g.style.width=`${(maxC+1)*BS+4}px`;
-  g.style.height=`${(maxR+1)*BS+4}px`;
+  // F0, F1, F2 en coords tuiles — chaque bloc occupe 2×2 tuiles = BS×BS px
+  const allR=[...layout.f0,...layout.f1,...layout.f2].map(p=>p[0]);
+  const allC=[...layout.f0,...layout.f1,...layout.f2].map(p=>p[1]);
+  const maxR=Math.max(...allR),maxC=Math.max(...allC);
+  g.style.width=`${(maxC+2)*(BS/2)+4}px`;
+  g.style.height=`${(maxR+2)*(BS/2)+4}px`;
   g.style.position='relative';
 
   const covered=getCovered(layout);
@@ -1694,18 +1739,10 @@ function renderGrid(){
     g.appendChild(div);
   }
 
-  // F0 : grille de base
-  layout.f0.forEach(([r,c])=>{
-    addSlot(0,r,c, c*BS, r*BS);
-  });
-
-  // F1/F2 en coords de tuiles [P,Q] → pixel = Q*(BS/2), P*(BS/2)
-  layout.f1.forEach(([P,Q])=>{
-    addSlot(1,P,Q, Q*(BS/2), P*(BS/2));
-  });
-  layout.f2.forEach(([P,Q])=>{
-    addSlot(2,P,Q, Q*(BS/2), P*(BS/2));
-  });
+  // F0, F1, F2 tous en coords tuiles → pixel = col*(BS/2), row*(BS/2)
+  layout.f0.forEach(([a,b])=>{ addSlot(0,a,b, b*(BS/2), a*(BS/2)); });
+  layout.f1.forEach(([P,Q])=>{ addSlot(1,P,Q, Q*(BS/2), P*(BS/2)); });
+  layout.f2.forEach(([P,Q])=>{ addSlot(2,P,Q, Q*(BS/2), P*(BS/2)); });
 
   // Ghost overlays : slots entièrement couverts du même étage que le bloc sélectionné
   if(selBlock && BMAP[selBlock]){
@@ -1791,10 +1828,11 @@ function renderIso(){
   // F0(r,c) → iso (r, c, h=0) ; F1/F2 à tuile [P,Q] → iso (P/2, Q/2, h=1 ou 2)
   // Cela produit une pyramide en escalier visible quelle que soit la densité.
 
-  const rows=layout.f0.map(p=>p[0]),cols=layout.f0.map(p=>p[1]);
+  // F0 en coords tuiles → diviser par 2 pour obtenir des unités-bloc cohérentes avec F1/F2
+  const rows=layout.f0.map(p=>p[0]/2),cols=layout.f0.map(p=>p[1]/2);
   const minR=Math.min(...rows),maxR=Math.max(...rows);
   const minC=Math.min(...cols),maxC=Math.max(...cols);
-  const spanR=maxR-minR+2, spanC=maxC-minC+2; // +2 pour le débord straddle
+  const spanR=maxR-minR+2, spanC=maxC-minC+2;
 
   const TW=Math.max(16,Math.floor(280/((spanR+spanC)*2+2)));
   const TH=Math.round(TW*0.42);
@@ -1810,7 +1848,7 @@ function renderIso(){
   }
 
   const items=[];
-  for(const[r,c]   of layout.f0) items.push({r,     c,     h:0, fl:0});
+  for(const[a,b]   of layout.f0) items.push({r:a/2, c:b/2, h:0, fl:0});
   for(const[P,Q]   of layout.f1) items.push({r:P/2, c:Q/2, h:1, fl:1});
   for(const[P,Q]   of layout.f2) items.push({r:P/2, c:Q/2, h:2, fl:2});
 
@@ -1922,11 +1960,18 @@ function crossFloorCheck(fl,r,c,bid,rot){
       f1Tile[`${tr},${tc}`]={P:Pf1,Q:Qf1,qi};
     });
   }
+  // Lookup tuile→F0 (F0 en coords tuiles)
+  const tileToF0cf={};
+  for(const[a,b] of layout.f0){
+    tileToF0cf[`${a},${b}`]=[a,b,0];   tileToF0cf[`${a},${b+1}`]=[a,b,1];
+    tileToF0cf[`${a+1},${b}`]=[a,b,2]; tileToF0cf[`${a+1},${b+1}`]=[a,b,3];
+  }
   if(fl===1){
     for(const [tr,tc,qi] of [[r,c,0],[r,c+1,1],[r+1,c,2],[r+1,c+1,3]]){
-      const r0=tr>>1,c0=tc>>1,ci0=(tr&1)*2+(tc&1);
-      const s0=`slot-0-${r0}-${c0}`;
-      if(placed[s0]){const fc=rotateBlock(BMAP[placed[s0]].c,placedRot[s0]||0);if(cols[qi]!==fc[ci0]) return false;}
+      const e=tileToF0cf[`${tr},${tc}`];
+      if(!e) continue;
+      const s0=`slot-0-${e[0]}-${e[1]}`;
+      if(placed[s0]){const fc=rotateBlock(BMAP[placed[s0]].c,placedRot[s0]||0);if(cols[qi]!==fc[e[2]]) return false;}
     }
     for(const [P2,Q2] of layout.f2){
       const s2=`slot-2-${P2}-${Q2}`;if(!placed[s2]) continue;
@@ -1949,8 +1994,8 @@ function crossFloorCheck(fl,r,c,bid,rot){
       const s1=`slot-1-${P}-${Q}`;if(!placed[s1]) continue;
       const f1c=rotateBlock(BMAP[placed[s1]].c,placedRot[s1]||0);
       for(const [tr,tc,qi] of [[P,Q,0],[P,Q+1,1],[P+1,Q,2],[P+1,Q+1,3]]){
-        const r0=tr>>1,c0=tc>>1,ci0=(tr&1)*2+(tc&1);
-        if(r0===r&&c0===c&&cols[ci0]!==f1c[qi]) return false;
+        const e=tileToF0cf[`${tr},${tc}`];
+        if(e&&e[0]===r&&e[1]===c&&cols[e[2]]!==f1c[qi]) return false;
       }
     }
   }
