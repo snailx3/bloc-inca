@@ -255,7 +255,7 @@ body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!impor
     </div>
 
     <!-- Conteneur côte-à-côte : grille à gauche, ISO à droite -->
-    <div style="display:flex;gap:28px;align-items:center;justify-content:center;flex-wrap:wrap">
+    <div style="display:flex;gap:28px;align-items:flex-start;justify-content:center;flex-wrap:wrap">
       <!-- Gauche : vue du dessus + bouton surbrillance -->
       <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
         <div class="grid-wrap">
@@ -1854,6 +1854,9 @@ function renderIso(){
   el.setAttribute('height',displayH);
   el.setAttribute('viewBox',`${fv(vbX)} ${fv(vbY)} ${fv(vbW)} ${fv(vbH)}`);
   el.innerHTML=s;
+  // Centrer verticalement l'ISO par rapport à la grille du dessus (pas du bloc entier)
+  const gw=document.querySelector('.grid-wrap');
+  if(gw) el.style.marginTop=Math.max(0,Math.round((gw.offsetHeight-displayH)/2))+'px';
 }
 
 function refreshHighlightBtn(){
