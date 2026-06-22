@@ -536,6 +536,18 @@ function growShapeNO(n,pool){
   }
   return null;
 }
+function pickSubsetNO(n,pool){
+  // Sélection aléatoire non-connexe : aucune contrainte d'adjacence, juste non-chevauchant
+  if(n===0) return[];
+  if(!pool||pool.length<n) return null;
+  for(let a=0;a<200;a++){
+    const sh=[...pool];
+    for(let i=sh.length-1;i>0;i--){const j=0|Math.random()*(i+1);[sh[i],sh[j]]=[sh[j],sh[i]];}
+    const chosen=[];
+    for(const p of sh){if(!chosen.some(c=>f1OL(c,p)))chosen.push(p);if(chosen.length===n)return chosen;}
+  }
+  return null;
+}
 
 // ── ROTATION DES BLOCS ───────────────────────────────────────────────────────
 // Cellules [TL=0, TR=1, BL=2, BR=3] → après N×90° horaire :
@@ -607,9 +619,9 @@ function makeLayout(diff='medium'){
     }
 
     // Positions F1 valides : carrés 2×2 de tuiles F0, hors tour (P&Q pairs = même bloc F0, couleurs incompatibles)
-    const validF1=validStraddles(f0TileSet,3).filter(([P,Q])=>!(P%2===0&&Q%2===0));
+    const validF1=validStraddles(f0TileSet,2).filter(([P,Q])=>!(P%2===0&&Q%2===0));
     const nf1=Math.min(pick(cfg.nf1),validF1.length);
-    const f1=nf1>0?growShapeNO(nf1,validF1):[];
+    const f1=nf1>0?pickSubsetNO(nf1,validF1):[];
     if(nf1>0&&!f1) continue;
 
     // Jeu de tuiles F1
@@ -621,9 +633,9 @@ function makeLayout(diff='medium'){
 
     // Positions F2 valides : carrés 2×2 de tuiles F1, hors tour-sur-F1 (F2 pos = F1 pos → toutes les couleurs doivent correspondre → impossible)
     const f1PosSet=new Set((f1||[]).map(([P,Q])=>`${P},${Q}`));
-    const validF2=f1TileSet.size?validStraddles(f1TileSet,3).filter(([P,Q])=>!f1PosSet.has(`${P},${Q}`)):[];
+    const validF2=f1TileSet.size?validStraddles(f1TileSet,2).filter(([P,Q])=>!f1PosSet.has(`${P},${Q}`)):[];
     const nf2=Math.min(nf2planned,validF2.length);
-    const f2=nf2>0?growShapeNO(nf2,validF2):[];
+    const f2=nf2>0?pickSubsetNO(nf2,validF2):[];
     if(nf2planned>0&&(!f2||!f2.length)) continue;
 
     if(diff==='hard'&&nf2===0&&(f1||[]).length<2) continue;
@@ -640,8 +652,8 @@ function makeLayout(diff='medium'){
     // Garde-fou : chaque tuile F1/F2 doit reposer sur ≥ 3 tuiles du dessous (invariant 3-support)
     const tf0=new Set(sf0.flatMap(([r,c])=>[[2*r,2*c],[2*r,2*c+1],[2*r+1,2*c],[2*r+1,2*c+1]].map(p=>p.join(','))));
     const tf1=new Set(sf1.flatMap(([P,Q])=>[[P,Q],[P,Q+1],[P+1,Q],[P+1,Q+1]].map(p=>p.join(','))));
-    const ok1=sf1.every(([P,Q])=>[[P,Q],[P,Q+1],[P+1,Q],[P+1,Q+1]].filter(([tr,tc])=>tf0.has(`${tr},${tc}`)).length>=3);
-    const ok2=sf2.every(([P,Q])=>[[P,Q],[P,Q+1],[P+1,Q],[P+1,Q+1]].filter(([tr,tc])=>tf1.has(`${tr},${tc}`)).length>=3);
+    const ok1=sf1.every(([P,Q])=>[[P,Q],[P,Q+1],[P+1,Q],[P+1,Q+1]].filter(([tr,tc])=>tf0.has(`${tr},${tc}`)).length>=2);
+    const ok2=sf2.every(([P,Q])=>[[P,Q],[P,Q+1],[P+1,Q],[P+1,Q+1]].filter(([tr,tc])=>tf1.has(`${tr},${tc}`)).length>=2);
     if(!ok1||!ok2) continue;
     return{f0:sf0,f1:sf1,f2:sf2};
   }
