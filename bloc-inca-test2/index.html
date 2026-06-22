@@ -267,7 +267,7 @@ body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!impor
 
     <div style="text-align:center;margin-top:12px">
       <button id="btn-highlight" onclick="toggleHighlight()"
-        style="font-size:12px;padding:6px 16px;background:#1e1208;border:1px solid #6a4020;border-radius:5px;color:#c09050;cursor:pointer;transition:color .15s,border-color .15s;"
+        style="display:none;font-size:12px;padding:6px 16px;background:#1e1208;border:1px solid #6a4020;border-radius:5px;color:#c09050;cursor:pointer;transition:color .15s,border-color .15s;"
         data-i18n="btn_highlight">Surbrillance indices</button>
     </div>
   </div>
@@ -1591,6 +1591,7 @@ function generate(){
     if(!layout||!solution){stat(T().gen_fail,'#ff6666');return}
     selBlock=null;selRot=0;placed={};placedRot={};blockRots={};hintCount=0;hintAddedClues=0;
     if(highlightMode){highlightMode=false;const hb=document.getElementById('btn-highlight');if(hb){hb.style.borderColor='#6a4020';hb.style.color='#c09050';}}
+    const _bhBtn=document.getElementById('btn-highlight');if(_bhBtn)_bhBtn.style.display='';
     // Extrême : palette floutée jusqu'à révélation
     const isExtreme=diff==='extreme'||diff==='lab';
     document.getElementById('palette-blur')?.remove();
