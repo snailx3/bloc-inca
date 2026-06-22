@@ -41,11 +41,11 @@ body{font-family:Georgia,'Times New Roman',serif;background:#110a03;color:#f0dfc
 
 #status{text-align:center;margin:8px 0;min-height:20px;font-size:.85em}
 
-.wrap{display:flex;gap:18px;align-items:flex-start;justify-content:center;flex-wrap:wrap;max-width:1280px;margin:0 auto;width:100%;box-sizing:border-box;padding:0 18px}
+.wrap{display:flex;gap:18px;align-items:flex-start;justify-content:center;flex-wrap:wrap;max-width:1380px;margin:0 auto;width:100%;box-sizing:border-box;padding:0 18px}
 .palette-col{display:flex;flex-direction:column;gap:0;flex-basis:530px;flex-shrink:1;flex-grow:1;max-width:600px}
 
 /* CARTE DE NIVEAU */
-.card{background:#0a0602;border:3px solid #6a4820;border-radius:10px;padding:18px 24px;min-width:380px;flex-grow:1}
+.card{background:#0a0602;border:3px solid #6a4820;border-radius:10px;padding:18px 24px;min-width:380px;flex-grow:0}
 .card-title{color:#d4a855;font-size:.8em;text-align:center;margin-bottom:14px;letter-spacing:2px;text-transform:uppercase}
 .grid-wrap{display:inline-block;position:relative}
 
@@ -261,12 +261,13 @@ body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!impor
         <div class="grid-wrap">
           <div id="grid" style="position:relative"></div>
         </div>
+        <hr style="border:none;border-top:1px solid #4a2e10;margin:0;width:100%">
         <button id="btn-highlight" onclick="toggleHighlight()"
           style="display:none;font-size:12px;padding:6px 16px;background:#1e1208;border:1px solid #6a4020;border-radius:5px;color:#c09050;opacity:0.4;cursor:not-allowed;pointer-events:none;transition:color .15s,border-color .15s,opacity .2s;"
           data-i18n="btn_highlight">Surbrillance indices</button>
       </div>
       <!-- Droite : vue isométrique 3D agrandie -->
-      <svg id="iso-svg" viewBox="0 0 200 120" width="300" height="180"
+      <svg id="iso-svg" viewBox="0 0 200 120" width="380" height="228"
            style="display:block;overflow:visible;flex-shrink:0;margin-top:6px"></svg>
     </div>
   </div>
@@ -1835,7 +1836,7 @@ function renderIso(){
     s+=`<line x1="${fv(mNE[0])}" y1="${fv(mNE[1])}" x2="${fv(mSW[0])}" y2="${fv(mSW[1])}" stroke="${FLINE[fl]}" stroke-width=".8"/>`;
   }
 
-  const displayW=320;
+  const displayW=420;
   const displayH=Math.round(H*displayW/W);
   el.setAttribute('width',displayW);
   el.setAttribute('height',displayH);
