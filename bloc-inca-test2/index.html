@@ -254,21 +254,20 @@ body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!impor
       <div class="fl-dot"><span style="background:#0c1c3a;border-color:#1e3e8a"></span><span data-i18n="floor2">Étage 2</span></div>
     </div>
 
-    <!-- Vue isométrique 3D -->
-    <svg id="iso-svg" viewBox="0 0 200 120" width="200" height="120"
-         style="display:block;margin:0 auto 52px;overflow:visible"></svg>
-
-    <!-- Vue unifiée : vue du dessus empilée -->
-    <div style="display:flex;justify-content:center">
-      <div class="grid-wrap">
-        <div id="grid" style="position:relative"></div>
+    <!-- Conteneur côte-à-côte : grille à gauche, ISO à droite -->
+    <div style="display:flex;gap:28px;align-items:flex-start;justify-content:center;flex-wrap:wrap">
+      <!-- Gauche : vue du dessus + bouton surbrillance -->
+      <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+        <div class="grid-wrap">
+          <div id="grid" style="position:relative"></div>
+        </div>
+        <button id="btn-highlight" onclick="toggleHighlight()"
+          style="display:none;font-size:12px;padding:6px 16px;background:#1e1208;border:1px solid #6a4020;border-radius:5px;color:#c09050;opacity:0.4;cursor:not-allowed;pointer-events:none;transition:color .15s,border-color .15s,opacity .2s;"
+          data-i18n="btn_highlight">Surbrillance indices</button>
       </div>
-    </div>
-
-    <div style="text-align:center;margin-top:12px">
-      <button id="btn-highlight" onclick="toggleHighlight()"
-        style="display:none;font-size:12px;padding:6px 16px;background:#1e1208;border:1px solid #6a4020;border-radius:5px;color:#c09050;cursor:pointer;transition:color .15s,border-color .15s;"
-        data-i18n="btn_highlight">Surbrillance indices</button>
+      <!-- Droite : vue isométrique 3D agrandie -->
+      <svg id="iso-svg" viewBox="0 0 200 120" width="300" height="180"
+           style="display:block;overflow:visible;flex-shrink:0;margin-top:6px"></svg>
     </div>
   </div>
 
@@ -1844,10 +1843,25 @@ function renderIso(){
   el.innerHTML=s;
 }
 
+function refreshHighlightBtn(){
+  const btn=document.getElementById('btn-highlight');
+  if(!btn||btn.style.display==='none') return;
+  const active=!!(clues&&clues.length&&clues.some(({fl,pos})=>placed[`slot-${fl}-${pos[0]}-${pos[1]}`]!==undefined));
+  if(!active&&highlightMode){
+    highlightMode=false;
+    btn.style.borderColor='#6a4020';btn.style.color='#c09050';
+    renderGrid();
+  }
+  btn.style.opacity=active?'1':'0.4';
+  btn.style.cursor=active?'pointer':'not-allowed';
+  btn.style.pointerEvents=active?'':'none';
+}
+
 function renderAll(){
   renderGrid();
   renderPalette();
   renderIso();
+  refreshHighlightBtn();
 }
 
 // ── INTERACTIONS ─────────────────────────────────────────────────────────────
