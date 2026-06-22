@@ -93,8 +93,9 @@ body{font-family:Georgia,'Times New Roman',serif;background:#110a03;color:#f0dfc
 .bcell.adj::after{content:attr(data-adjn);position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
                    width:60%;height:60%;border:2px solid rgba(255,255,255,.8);border-radius:50%;
                    display:flex;align-items:center;justify-content:center;box-sizing:border-box;
-                   font-size:7px;font-weight:bold;color:rgba(255,255,255,.9);pointer-events:none}
+                   font-size:11px;font-weight:bold;color:rgba(255,255,255,.9);pointer-events:none}
 .bcell.covered{opacity:.22;pointer-events:none}
+.bslot.peeking{box-shadow:inset 0 0 0 2px rgba(255,200,100,.55)}
 .ghost-slot{position:absolute;z-index:10;cursor:pointer;pointer-events:auto;
   box-sizing:border-box;border-radius:6px}
 .bslot.dimmed{opacity:.18;pointer-events:none}
@@ -231,6 +232,7 @@ body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!impor
       <option value="hard"   data-i18n="diff_hard">Difficile</option>
       <option value="maitre" data-i18n="diff_maitre">Maître</option>
       <option value="extreme" data-i18n="diff_extreme">Extrême</option>
+      <option value="lab"     data-i18n="diff_lab">Lab (16 blocs)</option>
     </select>
     <button onclick="generate()"    data-i18n="btn_new">Nouveau niveau</button>
     <button class="go" onclick="check()"   data-i18n="btn_check">Vérifier</button>
@@ -255,6 +257,12 @@ body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!impor
     <!-- Vue isométrique 3D -->
     <svg id="iso-svg" viewBox="0 0 200 120" width="200" height="120"
          style="display:block;margin:0 auto 52px;overflow:visible"></svg>
+
+    <div style="text-align:center;margin-bottom:8px">
+      <button id="btn-highlight" onclick="toggleHighlight()"
+        style="font-size:10px;padding:3px 10px;background:#1e1208;border:1px solid #6a4020;border-radius:4px;color:#c09050;cursor:pointer;transition:color .15s,border-color .15s;"
+        data-i18n="btn_highlight">Surbrillance indices</button>
+    </div>
 
     <!-- Vue unifiée : vue du dessus empilée -->
     <div style="display:flex;justify-content:center">
@@ -337,10 +345,10 @@ body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!impor
 const TRANSLATIONS={
   fr:{
     page_title:'Bloc Inca — Générateur de niveaux',
-    diff_easy:'Facile', diff_medium:'Moyen', diff_hard:'Difficile', diff_maitre:'Maître', diff_extreme:'Extrême',
+    diff_easy:'Facile', diff_medium:'Moyen', diff_hard:'Difficile', diff_maitre:'Maître', diff_extreme:'Extrême', diff_lab:'Lab (16 blocs)',
     seed_label:'Seed', seed_btn:'Choisir un seed', extreme_reveal:'Révéler les blocs',
     seed_modal_title:'Choisir un seed', seed_modal_desc:"Entre un seed pour rejouer ou partager un niveau précis.", seed_cancel:'Annuler', seed_ok:'Générer',
-    btn_new:'Nouveau niveau', btn_check:'Vérifier', btn_reset:'Réinitialiser',
+    btn_new:'Nouveau niveau', btn_check:'Vérifier', btn_reset:'Réinitialiser', btn_highlight:'Surbrillance indices',
     hint_label:(n)=>`Indice ${n}/3`, hint_msg:(n)=>`Indice ${n}/3 révélé.`,
     btn_reveal:'Révéler',
     status_start:'Cliquez sur « Nouveau niveau » pour commencer !',
@@ -368,10 +376,10 @@ const TRANSLATIONS={
   },
   en:{
     page_title:'Bloc Inca — Level Generator',
-    diff_easy:'Easy', diff_medium:'Medium', diff_hard:'Hard', diff_maitre:'Master', diff_extreme:'Extreme',
+    diff_easy:'Easy', diff_medium:'Medium', diff_hard:'Hard', diff_maitre:'Master', diff_extreme:'Extreme', diff_lab:'Lab (16 blocks)',
     seed_label:'Seed', seed_btn:'Choose seed', extreme_reveal:'Reveal blocks',
     seed_modal_title:'Choose a seed', seed_modal_desc:'Enter a seed to replay or share a specific level.', seed_cancel:'Cancel', seed_ok:'Generate',
-    btn_new:'New level', btn_check:'Check', btn_reset:'Reset',
+    btn_new:'New level', btn_check:'Check', btn_reset:'Reset', btn_highlight:'Highlight clues',
     hint_label:(n)=>`Hint ${n}/3`, hint_msg:(n)=>`Hint ${n}/3 revealed.`,
     btn_reveal:'Reveal',
     status_start:'Click "New level" to start!',
@@ -425,7 +433,7 @@ function setLang(l){lang=l;applyLang();}
 
 function refreshCardTitle(){
   const diffName=T()['diff_'+lastDiff]||lastDiff;
-  const forcedTxt=(lastDiff==='hard'||lastDiff==='maitre'||lastDiff==='extreme')?T().forced_sfx(lastForced):'';
+  const forcedTxt=(lastDiff==='hard'||lastDiff==='maitre'||lastDiff==='extreme'||lastDiff==='lab')?T().forced_sfx(lastForced):'';
   document.getElementById('card-title').textContent=T().card_title_fmt(diffName,clues.length,forcedTxt);
 }
 
@@ -485,12 +493,20 @@ function adjOf([r,c]){return[[r-1,c],[r+1,c],[r,c-1],[r,c+1]]}
 //   straddle-V (P=2r+1,Q=2c) → 2 blocs F0, offset ½ vertical
 //   coin (P=2r+1,Q=2c+1)     → 4 blocs F0, offset ½ × ½ (ancienne implémentation)
 
-function validStraddles(tileSet){
+// minSupport=4 : les 4 tuiles dans le tileset (comportement historique).
+// minSupport=3 : au moins 3 tuiles — permet aux blocs de dépasser d'un coin
+// sans support dessous (2 coins + 1 arête, ou 3 coins isolés).
+function validStraddles(tileSet,minSupport=4){
+  if(!tileSet.size) return[];
+  const tiles=[...tileSet].map(k=>k.split(',').map(Number));
+  const Pmin=Math.min(...tiles.map(([P])=>P));
+  const Pmax=Math.max(...tiles.map(([P])=>P));
+  const Qmin=Math.min(...tiles.map(([,Q])=>Q));
+  const Qmax=Math.max(...tiles.map(([,Q])=>Q));
   const res=[];
-  for(const k of tileSet){
-    const[P,Q]=k.split(',').map(Number);
-    if(tileSet.has(`${P},${Q+1}`)&&tileSet.has(`${P+1},${Q}`)&&tileSet.has(`${P+1},${Q+1}`))
-      res.push([P,Q]);
+  for(let P=Pmin;P<Pmax;P++) for(let Q=Qmin;Q<Qmax;Q++){
+    const n=[[P,Q],[P,Q+1],[P+1,Q],[P+1,Q+1]].filter(([tr,tc])=>tileSet.has(`${tr},${tc}`)).length;
+    if(n>=minSupport) res.push([P,Q]);
   }
   return res;
 }
@@ -573,6 +589,7 @@ function makeLayout(diff='medium'){
     hard:  {nf0:[9],     nf1:[3,4],   nf2:[0,1]},
     maitre:{nf0:[9],     nf1:[3,4],   nf2:[1]},
     extreme:{nf0:[9],   nf1:[4],     nf2:[1,2]},
+    lab:   {nf0:[9],    nf1:[4],     nf2:[3]},
   }[diff]||{nf0:[9],nf1:[3],nf2:[1]};
   const pick=a=>a[0|Math.random()*a.length];
 
@@ -590,7 +607,7 @@ function makeLayout(diff='medium'){
     }
 
     // Positions F1 valides : carrés 2×2 de tuiles F0, hors tour (P&Q pairs = même bloc F0, couleurs incompatibles)
-    const validF1=validStraddles(f0TileSet).filter(([P,Q])=>!(P%2===0&&Q%2===0));
+    const validF1=validStraddles(f0TileSet,3).filter(([P,Q])=>!(P%2===0&&Q%2===0));
     const nf1=Math.min(pick(cfg.nf1),validF1.length);
     const f1=nf1>0?growShapeNO(nf1,validF1):[];
     if(nf1>0&&!f1) continue;
@@ -604,13 +621,14 @@ function makeLayout(diff='medium'){
 
     // Positions F2 valides : carrés 2×2 de tuiles F1, hors tour-sur-F1 (F2 pos = F1 pos → toutes les couleurs doivent correspondre → impossible)
     const f1PosSet=new Set((f1||[]).map(([P,Q])=>`${P},${Q}`));
-    const validF2=f1TileSet.size?validStraddles(f1TileSet).filter(([P,Q])=>!f1PosSet.has(`${P},${Q}`)):[];
+    const validF2=f1TileSet.size?validStraddles(f1TileSet,3).filter(([P,Q])=>!f1PosSet.has(`${P},${Q}`)):[];
     const nf2=Math.min(nf2planned,validF2.length);
     const f2=nf2>0?growShapeNO(nf2,validF2):[];
     if(nf2planned>0&&(!f2||!f2.length)) continue;
 
     if(diff==='hard'&&nf2===0&&(f1||[]).length<2) continue;
     if(diff==='maitre'&&(f1||[]).length<3) continue;
+    if(diff==='lab'&&((f1||[]).length<4||(f2||[]).length<3)) continue;
 
     const rs=f0.map(p=>p[0]),cs=f0.map(p=>p[1]);
     const h=Math.max(...rs)-Math.min(...rs)+1,w=Math.max(...cs)-Math.min(...cs)+1;
@@ -618,7 +636,14 @@ function makeLayout(diff='medium'){
     const mr=Math.min(...rs),mc=Math.min(...cs);
     const shF0=([r,c])=>[r-mr,c-mc];
     const shTile=([P,Q])=>[P-2*mr,Q-2*mc]; // tuiles décalées de 2× le décalage bloc
-    return{f0:f0.map(shF0),f1:(f1||[]).map(shTile),f2:(f2||[]).map(shTile)};
+    const sf0=f0.map(shF0),sf1=(f1||[]).map(shTile),sf2=(f2||[]).map(shTile);
+    // Garde-fou : chaque tuile F1/F2 doit reposer sur ≥ 3 tuiles du dessous (invariant 3-support)
+    const tf0=new Set(sf0.flatMap(([r,c])=>[[2*r,2*c],[2*r,2*c+1],[2*r+1,2*c],[2*r+1,2*c+1]].map(p=>p.join(','))));
+    const tf1=new Set(sf1.flatMap(([P,Q])=>[[P,Q],[P,Q+1],[P+1,Q],[P+1,Q+1]].map(p=>p.join(','))));
+    const ok1=sf1.every(([P,Q])=>[[P,Q],[P,Q+1],[P+1,Q],[P+1,Q+1]].filter(([tr,tc])=>tf0.has(`${tr},${tc}`)).length>=3);
+    const ok2=sf2.every(([P,Q])=>[[P,Q],[P,Q+1],[P+1,Q],[P+1,Q+1]].filter(([tr,tc])=>tf1.has(`${tr},${tc}`)).length>=3);
+    if(!ok1||!ok2) continue;
+    return{f0:sf0,f1:sf1,f2:sf2};
   }
   return null;
 }
@@ -644,6 +669,13 @@ function makeAssignment(layout){
     levelFloorBlocks={0:F0,1:[],2:[]};
     return result;
   }
+  if(layout.f2.length>=3){
+    for(let attempt=0;attempt<40;attempt++){
+      const r=_tryPhysicalLab(layout);
+      if(r) return r;
+    }
+    return null;
+  }
   for(let attempt=0;attempt<600;attempt++){
     const r=_tryPhysical(layout);
     if(r) return r;
@@ -657,6 +689,9 @@ function _tryPhysical(layout){
   const f1Rot=layout.f1.map(()=>0|Math.random()*4);
 
   // 2. Calculer les contraintes de coins F0 imposées par F1
+  // Support 3-tuiles : une tuile F1 peut dépasser un coin sans F0 dessous.
+  // On ne contraint que les F0 blocs qui existent réellement dans le layout.
+  const f0PosSet=new Set(layout.f0.map(([r,c])=>`${r},${c}`));
   const req={};
   let conflict=false;
   function addReq(r,c,ci,col){
@@ -667,9 +702,9 @@ function _tryPhysical(layout){
   for(let i=0;i<layout.f1.length;i++){
     const[P,Q]=layout.f1[i]; // coordonnées globales de tuiles
     const fc=rotateBlock(f1Pick[i].c,f1Rot[i]);
-    // Tuile F1[qi] à position globale (tr,tc) → F0 bloc (tr>>1,tc>>1), quadrant (tr&1)*2+(tc&1)
     [[P,Q,0],[P,Q+1,1],[P+1,Q,2],[P+1,Q+1,3]].forEach(([tr,tc,qi])=>{
-      addReq(tr>>1,tc>>1,(tr&1)*2+(tc&1),fc[qi]);
+      const f0r=tr>>1,f0c=tc>>1;
+      if(f0PosSet.has(`${f0r},${f0c}`)) addReq(f0r,f0c,(tr&1)*2+(tc&1),fc[qi]);
     });
   }
   if(conflict) return null;
@@ -718,14 +753,15 @@ function _tryPhysical(layout){
   }
   const f2Asgs=[];const f2Used=new Set();
   for(const[P,Q] of layout.f2){
+    // needed[j] peut être undefined si pas de tuile F1 dessous (support 3-tuiles)
     const needed=[[P,Q],[P,Q+1],[P+1,Q],[P+1,Q+1]].map(([tr,tc])=>f1TileColor[`${tr},${tc}`]);
-    if(needed.some(v=>v===undefined)) return null;
+    if(needed.every(v=>v===undefined)) return null; // 0 support → impossible
     let found=false;
     for(const f2b of shuffle([...F2])){
       if(f2Used.has(f2b.id)) continue;
       for(let rot=0;rot<4;rot++){
         const rc=rotateBlock(f2b.c,rot);
-        if(rc.every((v,j)=>v===needed[j])){
+        if(rc.every((v,j)=>needed[j]===undefined||v===needed[j])){
           f2Asgs.push({pos:[P,Q],block:f2b,rot,c:rc});
           f2Used.add(f2b.id);found=true;break;
         }
@@ -758,6 +794,100 @@ function _tryPhysical(layout){
   return result;
 }
 
+// Variante lab : résout F2 d'abord (toutes rotations F1 testées), puis F0.
+// Nécessaire car la proba qu'un tirage aléatoire F1 satisfasse 3 positions F2 est <0.1%.
+function _tryPhysicalLab(layout){
+  const f1Perm=shuffle([...F1]);
+  const rotOrder=shuffle([...Array(256).keys()]);
+
+  const tryF2=(f2Needed,posIdx,used,out)=>{
+    if(posIdx===f2Needed.length) return true;
+    const needed=f2Needed[posIdx];
+    for(const f2b of F2){
+      if(used.has(f2b.id)) continue;
+      for(let rot=0;rot<4;rot++){
+        const rc=rotateBlock(f2b.c,rot);
+        // undefined = coin libre (3-support) → toute couleur acceptée
+        if(rc.every((v,j)=>needed[j]===undefined||v===needed[j])){
+          out.push({pos:layout.f2[posIdx],block:f2b,rot,c:rc});
+          used.add(f2b.id);
+          if(tryF2(f2Needed,posIdx+1,used,out)) return true;
+          out.pop();used.delete(f2b.id);
+        }
+      }
+    }
+    return false;
+  };
+
+  const btF0=(posOrd,req,f0Pool,f0Used,f0Asgs,i)=>{
+    if(i===posOrd.length) return true;
+    const{pos:[r,c],idx}=posOrd[i];
+    for(const blk of f0Pool){
+      if(f0Used.has(blk.id)) continue;
+      for(let rot=0;rot<4;rot++){
+        const rc=rotateBlock(blk.c,rot);
+        let ok=true;
+        for(let ci=0;ci<4;ci++){const rv=req[`${r},${c},${ci}`];if(rv!==undefined&&rc[ci]!==rv){ok=false;break;}}
+        if(ok){f0Asgs[idx]={block:blk,rot,c:rc};f0Used.add(blk.id);if(btF0(posOrd,req,f0Pool,f0Used,f0Asgs,i+1)) return true;f0Used.delete(blk.id);f0Asgs[idx]=null;}
+      }
+    }
+    return false;
+  };
+
+  const f0PosSetL=new Set(layout.f0.map(([r,c])=>`${r},${c}`));
+  for(const rotCombo of rotOrder){
+    const f1Rot=[rotCombo&3,(rotCombo>>2)&3,(rotCombo>>4)&3,(rotCombo>>6)&3];
+    const f1TileColor={};
+    const req={};
+    let conflict=false;
+    for(let i=0;i<4;i++){
+      const[P,Q]=layout.f1[i];
+      const fc=rotateBlock(f1Perm[i].c,f1Rot[i]);
+      [[P,Q,0],[P,Q+1,1],[P+1,Q,2],[P+1,Q+1,3]].forEach(([tr,tc,qi])=>{
+        const f0r=tr>>1,f0c=tc>>1;
+        const rk=`${f0r},${f0c},${(tr&1)*2+(tc&1)}`;
+        if(f0PosSetL.has(`${f0r},${f0c}`)){
+          if(req[rk]!==undefined&&req[rk]!==fc[qi]) conflict=true;
+          else req[rk]=fc[qi];
+        }
+        f1TileColor[`${tr},${tc}`]=fc[qi];
+      });
+    }
+    if(conflict) continue;
+
+    const f2Needed=layout.f2.map(([P,Q])=>
+      [[P,Q],[P,Q+1],[P+1,Q],[P+1,Q+1]].map(([tr,tc])=>f1TileColor[`${tr},${tc}`])
+    );
+    // Avec support 3-tuiles : certaines valeurs peuvent être undefined (coin libre)
+    if(f2Needed.some(n=>n.every(v=>v===undefined))) continue;
+
+    const f2Asgs=[];
+    if(!tryF2(f2Needed,0,new Set(),f2Asgs)) continue;
+
+    const posOrd=layout.f0.map((pos,idx)=>{
+      let cnt=0;for(let ci=0;ci<4;ci++) if(req[`${pos[0]},${pos[1]},${ci}`]!==undefined) cnt++;
+      return{pos,idx,cnt};
+    }).sort((a,b)=>b.cnt-a.cnt);
+    const f0Asgs=new Array(layout.f0.length).fill(null);
+    if(!btF0(posOrd,req,shuffle([...F0]),new Set(),f0Asgs,0)) continue;
+
+    const result=[];
+    layout.f0.forEach((pos,idx)=>{const a=f0Asgs[idx];result.push({fl:0,pos,block:a.block,rot:a.rot,c:a.c});});
+    const usedF1=[];
+    for(let i=0;i<4;i++){
+      const[P,Q]=layout.f1[i];
+      const fc=rotateBlock(f1Perm[i].c,f1Rot[i]);
+      result.push({fl:1,pos:[P,Q],block:f1Perm[i],rot:f1Rot[i],c:fc});
+      usedF1.push(f1Perm[i]);
+    }
+    f2Asgs.forEach(({pos,block,rot,c})=>{result.push({fl:2,pos,block,rot,c});});
+    levelFloorBlocks={0:F0,1:usedF1,2:F2};
+    [...usedF1,...F2].forEach(b=>BMAP[b.id]=b);
+    return result;
+  }
+  return null;
+}
+
 // ── POSITIONS VISIBLES ───────────────────────────────────────────────────────
 // Un emplacement est visible si aucun étage supérieur ne le recouvre.
 // • Étage 0 visible si aucun bloc étage 1 ne l'occupe
@@ -772,10 +902,14 @@ function getVisible(layout){
 // F1(r,c) recouvre : F0(r,c)[3]=BR, F0(r,c+1)[2]=BL, F0(r+1,c)[1]=TR, F0(r+1,c+1)[0]=TL
 function getCovered(layout){
   const cov={};
-  // Chaque tuile F1 à [P,Q] couvre le quadrant correspondant du bloc F0 parent
+  // Chaque tuile F1 à [P,Q] couvre le quadrant correspondant du bloc F0 parent.
+  // Support 3-tuiles : une tuile F1 peut dépasser un coin sans F0 → on n'enregistre
+  // la couverture que si le bloc F0 existe réellement dans le layout.
+  const f0PosSet=new Set(layout.f0.map(([r,c])=>`${r},${c}`));
   for(const[P,Q] of layout.f1){
     [[P,Q,0],[P,Q+1,1],[P+1,Q,2],[P+1,Q+1,3]].forEach(([tr,tc])=>{
       const br=tr>>1,bc=tc>>1,qi=(tr&1)*2+(tc&1);
+      if(!f0PosSet.has(`${br},${bc}`)) return; // coin libre → pas de F0 à couvrir
       const key=`0,${br},${bc}`;
       if(!cov[key]) cov[key]=new Set();
       cov[key].add(qi);
@@ -962,7 +1096,7 @@ function genClues(layout,assignment,difficulty){
   // REFONTE : pour Maître/Extrême, convertir les exacts (hors ancres lettre) en bicolors
   // AVANT le pruning. Le pruning travaille ainsi sur des contraintes plus faibles :
   // les bicolors gardés sont genuinement nécessaires (pas de post-conversion).
-  if(difficulty==='maitre'||difficulty==='extreme'){
+  if(difficulty==='maitre'||difficulty==='extreme'||difficulty==='lab'){
     // Filtre le catalogue aux blocs compatibles avec les AUTRES clues du même slot
     const slotCompatColors=(fl,pos,ci,exclude)=>{
       const posClues=clues.filter(c=>
@@ -1035,7 +1169,7 @@ function genClues(layout,assignment,difficulty){
   // REFONTE-2 : convertir les exacts résiduels en bicolor (avec support si nécessaire)
   // - Anchors avec letter siblings actifs : intouchables (le système lettre en dépend)
   // - Anchors orphelins + non-anchors : tentative directe, puis avec bicolor support
-  if(difficulty==='maitre'||difficulty==='extreme'){
+  if(difficulty==='maitre'||difficulty==='extreme'||difficulty==='lab'){
     const coveredAt=(fl,pos,ci)=>(covered[`${fl},${pos[0]},${pos[1]}`]||new Set()).has(ci);
     const hasLetterSiblings=cl=>{
       const letter=c2l[cl.color];
@@ -1089,25 +1223,25 @@ function genClues(layout,assignment,difficulty){
   // Phase 2 : rajouter des indices selon la difficulté (comme Sudoku : facile = plus d'indices)
   const prunedSet=new Set(clues);
   const removed=allBefore.filter(cl=>!prunedSet.has(cl));
-  const addFrac={easy:0.80,medium:0.50,hard:0.15,maitre:0,extreme:0}[difficulty]??0;
+  const addFrac={easy:0.80,medium:0.50,hard:0.15,maitre:0,extreme:0,lab:0}[difficulty]??0;
   const nAdd=Math.round(removed.length*addFrac);
   if(nAdd>0) clues=[...clues,...shuffle([...removed]).slice(0,nAdd)];
 
   // Post-traitement : cercles adjacents (tous niveaux), bicolore + NOT (difficile+)
   clues=addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty,unique);
   // REFONTE : pour Maître/Extrême la conversion bicolor est faite avant pruning → on saute addTwoColor
-  if(difficulty!=='maitre'&&difficulty!=='extreme')
+  if(difficulty!=='maitre'&&difficulty!=='extreme'&&difficulty!=='lab')
     clues=addTwoColor(clues,visF0,visF1,visF2,assignment,difficulty,unique);
   // Supprimer les bicolors redondants : si unique() tient sans eux, ils n'apportent rien
   for(const cl of shuffle(clues.filter(c=>c.type==='two'))){
     const test=clues.filter(c=>c!==cl);
     if(unique(test)) clues=test;
   }
-  if(difficulty==='hard'||difficulty==='maitre'||difficulty==='extreme') clues=addNotClues(clues,visF0,visF1,visF2,assignment,difficulty);
+  if(difficulty==='hard'||difficulty==='maitre'||difficulty==='extreme'||difficulty==='lab') clues=addNotClues(clues,visF0,visF1,visF2,assignment,difficulty);
 
   // Maître : 2e passe de réduction ciblée pour limiter les positions forcées à ≤ 2
-  if(difficulty==='maitre'||difficulty==='extreme'){
-    const TARGET_FORCED=difficulty==='extreme'?1:2;
+  if(difficulty==='maitre'||difficulty==='extreme'||difficulty==='lab'){
+    const TARGET_FORCED=(difficulty==='extreme'||difficulty==='lab')?1:2;
     for(let iter=0;iter<60;iter++){
       if(countInitialForced(layout,clues)<=TARGET_FORCED) break;
       // Tenter de retirer un indice exact ou bicolore qui force une position
@@ -1132,8 +1266,8 @@ function addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty,unique
   const visByFl=[visF0,visF1,visF2];
   const result=[...clues];
   let adjG=0,adjG2=0;
-  const cap={easy:3,medium:3,hard:2,maitre:1,extreme:1}[difficulty]??1;
-  const capAdd={easy:1,medium:1,hard:0,maitre:0,extreme:0}[difficulty]??0;
+  const cap={easy:3,medium:3,hard:2,maitre:1,extreme:1,lab:2}[difficulty]??1;
+  const capAdd={easy:1,medium:1,hard:0,maitre:0,extreme:0,lab:0}[difficulty]??0;
 
   // Cellules couvertes par un étage supérieur (ne doivent pas porter d'indice adj visible)
   const covMap=getCovered(layout);
@@ -1187,9 +1321,9 @@ function addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty,unique
 function addTwoColor(clues,visF0,visF1,visF2,assignment,difficulty,uniqueFn=null){
   const result=[...clues];
   const visPosFor=fl=>fl===0?visF0:fl===1?visF1:visF2;
-  const twoFrac={easy:.30,medium:.35,hard:.28,maitre:.50,extreme:1.0}[difficulty]??0;
+  const twoFrac={easy:.30,medium:.35,hard:.28,maitre:.50,extreme:1.0,lab:1.0}[difficulty]??0;
   const exactCls=result.filter(c=>c.type==='exact');
-  const nMin={easy:2,medium:2,hard:2,maitre:1,extreme:1}[difficulty]??2;
+  const nMin={easy:2,medium:2,hard:2,maitre:1,extreme:1,lab:1}[difficulty]??2;
   const nTarget=Math.max(nMin,Math.ceil(exactCls.length*twoFrac));
   let nDone=0;
 
@@ -1268,7 +1402,7 @@ function addNotClues(clues,visF0,visF1,visF2,assignment,difficulty){
   ];
   const revealed=new Set(result.map(cl=>`${cl.fl},${cl.pos[0]},${cl.pos[1]},${cl.ci}`));
   // Moins d'indices NOT pour les niveaux difficiles (ils sont déjà au minimum)
-  const notCap={hard:3,maitre:1,extreme:1}[difficulty]??4;
+  const notCap={hard:3,maitre:1,extreme:1,lab:2}[difficulty]??4;
   let added=0;
   for(const {fl,pos} of shuffle(visPairs)){
     if(added>=notCap) break;
@@ -1320,6 +1454,8 @@ let layout=null,solution=null,clues=null;
 let selBlock=null,selRot=0,placed={},placedRot={},blockRots={};
 let lastDiff='medium',lastForced=0;
 let hintCount=0;
+let hintAddedClues=0;
+let highlightMode=false;
 let currentSeed=null;
 function mulberry32(a){let s=a|0;return function(){s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const DIFF_CODE={easy:'A',medium:'B',hard:'C',maitre:'D',extreme:'E'};
@@ -1365,6 +1501,14 @@ function copySeed(){
   else{fallback();}
 }
 
+// ── SURBRILLANCE INDICES ──────────────────────────────────────────────────────
+function toggleHighlight(){
+  highlightMode=!highlightMode;
+  const btn=document.getElementById('btn-highlight');
+  if(btn){btn.style.borderColor=highlightMode?'#d4a855':'#6a4020';btn.style.color=highlightMode?'#d4a855':'#c09050';}
+  renderGrid();
+}
+
 // ── INDICE PROGRESSIF ────────────────────────────────────────────────────────
 function refreshHintButton(){
   const btn=document.getElementById('btn-hint');
@@ -1376,19 +1520,26 @@ function hint(){
   if(!solution||!layout) return;
   if(hintCount>=3){reveal();return;}
 
-  // Trouver les blocs non encore correctement placés
   const unplaced=solution.filter(({fl,pos,block,rot})=>{
     const sid=`slot-${fl}-${pos[0]}-${pos[1]}`;
     return placed[sid]!==block.id||(placedRot[sid]||0)!==rot;
   });
   if(unplaced.length===0){hintCount=3;refreshHintButton();reveal();return;}
 
-  // Sélectionner un bloc aléatoire et le placer
   const pick=unplaced[0|Math.random()*unplaced.length];
-  const sid=`slot-${pick.fl}-${pick.pos[0]}-${pick.pos[1]}`;
-  Object.keys(placed).forEach(k=>{if(placed[k]===pick.block.id){delete placed[k];delete placedRot[k];}});
-  placed[sid]=pick.block.id;
-  placedRot[sid]=pick.rot;
+  if(hintCount===0){
+    // Indice 1/3 : révèle 2 quadrants colorés d'un bloc aléatoire
+    shuffle([0,1,2,3]).slice(0,2).forEach(qi=>{
+      clues.push({type:'exact',fl:pick.fl,pos:pick.pos,ci:qi,color:pick.c[qi]});
+    });
+    hintAddedClues=2;
+  } else {
+    // Indice 2/3 et 3/3 : place un bloc entier
+    const sid=`slot-${pick.fl}-${pick.pos[0]}-${pick.pos[1]}`;
+    Object.keys(placed).forEach(k=>{if(placed[k]===pick.block.id){delete placed[k];delete placedRot[k];}});
+    placed[sid]=pick.block.id;
+    placedRot[sid]=pick.rot;
+  }
   hintCount++;
   selBlock=null;selRot=0;
   refreshHintButton();
@@ -1405,8 +1556,8 @@ function generate(){
     currentSeed=null; // reset : prochain "Nouveau niveau" sera aléatoire sauf si chooseSeed() est rappelé
     const origRand=Math.random;
     Math.random=mulberry32(seed);
-    const maxClues={hard:24,maitre:20,extreme:20}[diff]??Infinity;
-    const noExacts=diff==='extreme'||diff==='maitre';
+    const maxClues={hard:24,maitre:20,extreme:20,lab:28}[diff]??Infinity;
+    const noExacts=diff==='extreme'||diff==='maitre'||diff==='lab';
     let genAttempt=0;
     // Pour Extrême/Maître : garder le meilleur résultat (moins d'exacts) en fallback
     let bestLayout=null,bestSolution=null,bestClues=null;
@@ -1438,9 +1589,10 @@ function generate(){
       layout=bestLayout;solution=bestSolution;clues=bestClues;
     }
     if(!layout||!solution){stat(T().gen_fail,'#ff6666');return}
-    selBlock=null;selRot=0;placed={};placedRot={};blockRots={};hintCount=0;
+    selBlock=null;selRot=0;placed={};placedRot={};blockRots={};hintCount=0;hintAddedClues=0;
+    if(highlightMode){highlightMode=false;const hb=document.getElementById('btn-highlight');if(hb){hb.style.borderColor='#6a4020';hb.style.color='#c09050';}}
     // Extrême : palette floutée jusqu'à révélation
-    const isExtreme=diff==='extreme';
+    const isExtreme=diff==='extreme'||diff==='lab';
     document.getElementById('palette-blur')?.remove();
     if(isExtreme){
       const ov=document.createElement('div');
@@ -1494,7 +1646,8 @@ function renderGrid(){
 
     const pid=placed[sid];
     const pbRaw=pid?BMAP[pid]:null;
-    const pbColors=pbRaw?rotateBlock(pbRaw.c,placedRot[sid]||0):null;
+    const pbColors=pbRaw&&!highlightMode?rotateBlock(pbRaw.c,placedRot[sid]||0):null;
+    if(pbRaw&&highlightMode) div.classList.add('peeking');
     const covSet=covered[`${fl},${r},${c}`]||new Set();
     if(selBlock&&BMAP[selBlock]&&BMAP[selBlock].f!==fl) div.classList.add('dimmed');
 
@@ -1820,8 +1973,11 @@ function reveal(){
 }
 
 function resetPlaced(){
+  if(hintAddedClues>0){clues.splice(-hintAddedClues);hintAddedClues=0;}
+  hintCount=0;
   placed={};placedRot={};blockRots={};selBlock=null;selRot=0;
   document.querySelectorAll('.bslot').forEach(e=>e.classList.remove('ok','bad'));
+  refreshHintButton();
   renderAll();
   stat(T().reset_msg,'#f0dfc0');
 }
