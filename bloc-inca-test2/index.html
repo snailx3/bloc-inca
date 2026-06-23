@@ -121,6 +121,7 @@ body{font-family:Georgia,'Times New Roman',serif;background:#110a03;color:#f0dfc
 .pb:hover{border-color:#d4a855}
 .pb.sel {border-color:#fff!important;box-shadow:0 0 5px rgba(255,255,255,.4)}
 .pb.used{opacity:.15;cursor:default;pointer-events:none}
+.pb.greyed{opacity:.18;pointer-events:none;cursor:default;filter:grayscale(70%)}
 .pb .pc{width:100%;height:100%;border-radius:2px}
 .pb .pid{position:absolute;bottom:-13px;left:0;right:0;text-align:center;font-size:7px;color:#907050}
 
@@ -288,6 +289,12 @@ body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!impor
       <div class="prow" id="pf2"></div>
     </div>
 
+    <div id="hide-unused-wrap" style="display:none;margin-top:12px;text-align:center;">
+      <button id="btn-hide-unused" onclick="toggleHideUnused()"
+        style="font-size:11px;padding:5px 14px;background:#1a0d05;border:1px solid #6a4820;border-radius:4px;color:#d4a855;cursor:pointer;"
+        data-i18n="hide_unused">Masquer les blocs non utilisés</button>
+    </div>
+
     <div id="feedback-box" style="display:none;margin-top:22px;padding:14px 12px;background:#100804;border:2px solid #4a3010;border-radius:8px;text-align:center;">
       <div data-i18n-html="feedback_q" style="font-size:11px;color:#a07040;margin-bottom:10px;line-height:1.4;">La difficulté était-elle<br>correcte pour ce niveau ?</div>
       <div style="display:flex;gap:10px;justify-content:center;">
@@ -349,6 +356,7 @@ const TRANSLATIONS={
     seed_label:'Seed', seed_btn:'Choisir un seed', extreme_reveal:'Révéler les blocs',
     seed_modal_title:'Choisir un seed', seed_modal_desc:"Entre un seed pour rejouer ou partager un niveau précis.", seed_cancel:'Annuler', seed_ok:'Générer',
     btn_new:'Nouveau niveau', btn_check:'Vérifier', btn_reset:'Réinitialiser', btn_highlight:'Surbrillance indices',
+    hide_unused:'Masquer les blocs non utilisés',
     hint_label:(n)=>`Indice ${n}/3`, hint_msg:(n)=>`Indice ${n}/3 révélé.`,
     btn_reveal:'Révéler',
     status_start:'Cliquez sur « Nouveau niveau » pour commencer !',
@@ -380,6 +388,7 @@ const TRANSLATIONS={
     seed_label:'Seed', seed_btn:'Choose seed', extreme_reveal:'Reveal blocks',
     seed_modal_title:'Choose a seed', seed_modal_desc:'Enter a seed to replay or share a specific level.', seed_cancel:'Cancel', seed_ok:'Generate',
     btn_new:'New level', btn_check:'Check', btn_reset:'Reset', btn_highlight:'Highlight clues',
+    hide_unused:'Hide unused blocks',
     hint_label:(n)=>`Hint ${n}/3`, hint_msg:(n)=>`Hint ${n}/3 revealed.`,
     btn_reveal:'Reveal',
     status_start:'Click "New level" to start!',
@@ -427,6 +436,8 @@ function applyLang(){
   else cardTitleEl.textContent=T().card_title_default;
   if(!layout) document.getElementById('status').textContent=T().status_start;
   refreshHintButton();
+  const hbu=document.getElementById('btn-hide-unused');
+  if(hbu) hbu.textContent=paletteHideUnused?T().btn_reset:T().hide_unused;
 }
 
 function setLang(l){lang=l;applyLang();}
@@ -471,6 +482,8 @@ const BMAP={};
 [...F0,...F1,...F2].forEach(b=>BMAP[b.id]=b);
 // Pool de blocs dynamique par niveau (F1/F2 dérivés des coins F0)
 let levelFloorBlocks={0:F0,1:[],2:[]};
+let showAllBlocks=false;
+let paletteHideUnused=false;
 
 // Paires de cellules mitoyennes entre blocs adjacents (dr,dc) → [[ci_i, ci_j],…]
 const TOUCH={
@@ -683,6 +696,16 @@ function makeLayout(diff='medium'){
     const ok1=sf1.every(([P,Q])=>[[P,Q],[P,Q+1],[P+1,Q],[P+1,Q+1]].filter(([tr,tc])=>tf0.has(`${tr},${tc}`)).length>=4);
     const ok2=sf2.every(([P,Q])=>[[P,Q],[P,Q+1],[P+1,Q],[P+1,Q+1]].filter(([tr,tc])=>tf1.has(`${tr},${tc}`)).length>=4);
     if(!ok1||!ok2) continue;
+
+    // Lab : les positions F2 ne doivent pas coïncider avec des positions F0.
+    // Si elles coïncident, F0 et F2 requièrent exactement le même motif 4 couleurs
+    // (même 4 tuiles → même req), ce qui est impossible pour F2-2 (aucun F0 miroir)
+    // et F2-3 (image miroir de F0-6, rotations jamais identiques).
+    if(diff==='lab'){
+      const sf0Set=new Set(sf0.map(([a,b])=>`${a},${b}`));
+      if(sf2.some(([P,Q])=>sf0Set.has(`${P},${Q}`))) continue;
+    }
+
     return{f0:sf0,f1:sf1,f2:sf2};
   }
   return null;
@@ -841,7 +864,8 @@ function _tryPhysical(layout){
 // Nécessaire car la proba qu'un tirage aléatoire F1 satisfasse 3 positions F2 est <0.1%.
 function _tryPhysicalLab(layout){
   const f1Perm=shuffle([...F1]);
-  const rotOrder=shuffle([...Array(256).keys()]);
+  const nf1=layout.f1.length;
+  const rotOrder=shuffle([...Array(Math.pow(4,nf1)).keys()]);
 
   const tryF2=(f2Needed,posIdx,used,out)=>{
     if(posIdx===f2Needed.length) return true;
@@ -884,11 +908,11 @@ function _tryPhysicalLab(layout){
     tileToF0L[`${a+1},${b}`]=[a,b,2]; tileToF0L[`${a+1},${b+1}`]=[a,b,3];
   }
   for(const rotCombo of rotOrder){
-    const f1Rot=[rotCombo&3,(rotCombo>>2)&3,(rotCombo>>4)&3,(rotCombo>>6)&3];
+    const f1Rot=Array.from({length:nf1},(_,i)=>(rotCombo>>(i*2))&3);
     const f1TileColor={};
     const req={};
     let conflict=false;
-    for(let i=0;i<4;i++){
+    for(let i=0;i<nf1;i++){
       const[P,Q]=layout.f1[i];
       const fc=rotateBlock(f1Perm[i].c,f1Rot[i]);
       [[P,Q,0],[P,Q+1,1],[P+1,Q,2],[P+1,Q+1,3]].forEach(([tr,tc,qi])=>{
@@ -1648,17 +1672,15 @@ function generate(){
     selBlock=null;selRot=0;placed={};placedRot={};blockRots={};hintCount=0;hintAddedClues=0;
     if(highlightMode){highlightMode=false;const hb=document.getElementById('btn-highlight');if(hb){hb.style.borderColor='#6a4020';hb.style.color='#c09050';}}
     const _bhBtn=document.getElementById('btn-highlight');if(_bhBtn)_bhBtn.style.display='';
-    // Extrême : palette floutée jusqu'à révélation
+    // Extrême/Lab : tous les blocs affichés, bouton pour masquer les non utilisés
     const isExtreme=diff==='extreme'||diff==='lab';
-    document.getElementById('palette-blur')?.remove();
-    if(isExtreme){
-      const ov=document.createElement('div');
-      ov.id='palette-blur';
-      ov.style.cssText='position:absolute;inset:0;backdrop-filter:blur(28px) brightness(0.3);-webkit-backdrop-filter:blur(28px) brightness(0.3);background:rgba(5,3,1,.82);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:10;cursor:default';
-      ov.innerHTML=`<div style="font-size:48px;color:#c09050;font-weight:bold;">?</div><button onclick="document.getElementById('palette-blur').remove()" style="font-size:11px;padding:5px 14px;background:#2a1a0a;border:1px solid #8a5020;border-radius:5px;color:#e0b060;cursor:pointer;" data-i18n="extreme_reveal">Révéler les blocs</button>`;
-      document.querySelector('.palette').style.position='relative';
-      document.querySelector('.palette').appendChild(ov);
-    }
+    showAllBlocks=isExtreme;
+    paletteHideUnused=false;
+    if(isExtreme) levelFloorBlocks={0:F0,1:F1,2:F2};
+    const hw=document.getElementById('hide-unused-wrap');
+    const hbu=document.getElementById('btn-hide-unused');
+    if(hw) hw.style.display=isExtreme?'':'none';
+    if(hbu) hbu.textContent=T().hide_unused;
     updateSeedDisplay(seed,diff);
     document.querySelectorAll('.bslot').forEach(e=>e.classList.remove('ok','bad'));
     refreshHintButton();
@@ -1784,12 +1806,13 @@ function renderPalette(){
 
     const usedInFloor=[];
     levelFloorBlocks[f].forEach(block=>{
-      if(solution&&!usedBlockIds.has(block.id)) return;
+      if(solution&&!usedBlockIds.has(block.id)&&!showAllBlocks) return;
       usedInFloor.push(block);
       const div=document.createElement('div');
       div.className='pb';div.id=`pb-${block.id}`;div.dataset.bid=block.id;div.dataset.floor=f;
       div.style.background={0:'#3a1e0c',1:'#0c3018',2:'#0c1c3a'}[f];
-      const isSel=selBlock===block.id;
+      const isUnused=solution&&!usedBlockIds.has(block.id);
+      const isSel=selBlock===block.id&&!isUnused;
       const dispRot=isSel?selRot:(blockRots[block.id]||0);
       const displayC=dispRot>0?rotateBlock(block.c,dispRot):block.c;
       displayC.forEach(col=>{
@@ -1801,7 +1824,8 @@ function renderPalette(){
       div.appendChild(lbl);
       if(Object.values(placed).includes(block.id)) div.classList.add('used');
       if(isSel) div.classList.add('sel');
-      div.addEventListener('click',(e)=>{e.stopPropagation();clickPalette(block.id);});
+      if(isUnused&&paletteHideUnused) div.classList.add('greyed');
+      if(!isUnused) div.addEventListener('click',(e)=>{e.stopPropagation();clickPalette(block.id);});
       cont.appendChild(div);
     });
 
@@ -2043,6 +2067,13 @@ function check(){
   });
   if(ok===allSlots.length) stat(T().check_win(ok,allSlots.length),'#4cff4c');
   else stat(T().check_partial(ok,wrong,allSlots.length),'#ffaa44');
+}
+
+function toggleHideUnused(){
+  paletteHideUnused=!paletteHideUnused;
+  const hb=document.getElementById('btn-hide-unused');
+  if(hb) hb.textContent=paletteHideUnused?T().btn_reset:T().hide_unused;
+  renderPalette();
 }
 
 // ── RÉVÉLER ──────────────────────────────────────────────────────────────────
