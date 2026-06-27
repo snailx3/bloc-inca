@@ -672,6 +672,8 @@ function makeLayout(diff='medium'){
     const nf1=Math.min(pick(cfg.nf1),validF1.length);
     const f1=nf1>0?pickSubsetNO(nf1,validF1):[];
     if(nf1>0&&!f1) continue;
+    // Solidarité : chaque F0 doit être couvert par au moins 1 F1 (sinon on peut retirer un F0 sans toucher un F1)
+    if(nf1>0&&!f0.every(([r,c])=>(f1||[]).some(([P,Q])=>Math.abs(r-P)<=1&&Math.abs(c-Q)<=1))) continue;
 
     // Jeu de tuiles F1
     const f1TileSet=new Set();
@@ -1319,7 +1321,16 @@ function genClues(layout,assignment,difficulty){
   const removed=allBefore.filter(cl=>!prunedSet.has(cl));
   const addFrac={easy:0.80,medium:0.50,hard:0.15,maitre:0,extreme:0,lab:0}[difficulty]??0;
   const nAdd=Math.round(removed.length*addFrac);
-  if(nAdd>0) clues=[...clues,...shuffle([...removed]).slice(0,nAdd)];
+  if(nAdd>0){
+    // Respecter max 2 indices/bloc lors de l'ajout
+    const blkCnt={};clues.forEach(c=>{const k=`${c.fl},${c.pos[0]},${c.pos[1]}`;blkCnt[k]=(blkCnt[k]||0)+1;});
+    let added=0;
+    for(const cl of shuffle([...removed])){
+      if(added>=nAdd) break;
+      const k=`${cl.fl},${cl.pos[0]},${cl.pos[1]}`;
+      if((blkCnt[k]||0)<2){clues.push(cl);blkCnt[k]=(blkCnt[k]||0)+1;added++;}
+    }
+  }
 
   // Post-traitement : cercles adjacents (tous niveaux), bicolore + NOT (difficile+)
   clues=addAdjClues(clues,layout,assignment,visF0,visF1,visF2,difficulty,unique);
@@ -1332,6 +1343,20 @@ function genClues(layout,assignment,difficulty){
     if(unique(test)) clues=test;
   }
   if(difficulty==='hard'||difficulty==='maitre'||difficulty==='extreme'||difficulty==='lab') clues=addNotClues(clues,visF0,visF1,visF2,assignment,difficulty);
+
+  // Max 2 indices par bloc — cap dur : retire les excédentaires en prioritisant uniquité
+  for(;;){
+    const blkCls={};
+    clues.forEach(cl=>{const k=`${cl.fl},${cl.pos[0]},${cl.pos[1]}`;if(!blkCls[k])blkCls[k]=[];blkCls[k].push(cl);});
+    const over=Object.values(blkCls).find(arr=>arr.length>2);
+    if(!over) break;
+    let removed=false;
+    for(const cl of shuffle([...over])){
+      const test=clues.filter(c=>c!==cl);
+      if(unique(test)){clues=test;removed=true;break;}
+    }
+    if(!removed) clues=clues.filter(c=>c!==over[over.length-1]); // force si nécessaire
+  }
 
   // Maître : 2e passe de réduction ciblée pour limiter les positions forcées à ≤ 2
   if(difficulty==='maitre'||difficulty==='extreme'||difficulty==='lab'){
@@ -1653,6 +1678,7 @@ function generate(){
     const maxClues={hard:24,maitre:20,extreme:20,lab:28}[diff]??Infinity;
     const noExacts=diff==='extreme'||diff==='maitre'||diff==='lab';
     let genAttempt=0;
+    const hasOver2PerBlock=cls=>{const cnt={};cls.forEach(c=>{const k=`${c.fl},${c.pos[0]},${c.pos[1]}`;cnt[k]=(cnt[k]||0)+1;});return Object.values(cnt).some(n=>n>2);};
     // Pour Extrême/Maître : garder le meilleur résultat (moins d'exacts) en fallback
     let bestLayout=null,bestSolution=null,bestClues=null;
     try{
@@ -1676,7 +1702,7 @@ function generate(){
           }
           if(exN===0) break; // niveau parfait trouvé
         }
-      } while((clues.length>maxClues||(noExacts&&clues.some(c=>c.type==='exact')))&&genAttempt<20);
+      } while((clues.length>maxClues||(noExacts&&clues.some(c=>c.type==='exact'))||hasOver2PerBlock(clues))&&genAttempt<20);
     }finally{Math.random=origRand;}
     // Utiliser le meilleur fallback si le résultat final a encore des exacts
     if(noExacts&&bestClues&&clues.some(c=>c.type==='exact')&&bestClues.filter(c=>c.type==='exact').length<clues.filter(c=>c.type==='exact').length){
