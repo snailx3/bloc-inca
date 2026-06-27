@@ -1765,20 +1765,21 @@ function generate(){
         if(!layout||!solution) break;
         clues=genClues(layout,solution,diff);
         genAttempt++;
-        // Mémoriser le meilleur (moins d'exacts, puis moins de clues)
+        // Mémoriser le meilleur : tier 0=parfait, 1=≤max+exacts, 2=0exacts+trop, 3=mauvais
         if(noExacts){
-          const exN=clues.filter(c=>c.type==='exact').length;
-          const bestExN=bestClues?bestClues.filter(c=>c.type==='exact').length:Infinity;
-          if(exN<bestExN||(exN===bestExN&&clues.length<(bestClues?.length??Infinity))){
-            bestLayout=layout;bestSolution=solution;bestClues=clues;
-          }
-          if(exN===0) break; // niveau parfait trouvé
+          const sc=cls=>{const ex=cls.filter(c=>c.type==='exact').length,n=cls.length;return[(n<=maxClues?0:2)+(ex===0?0:1),ex,n];};
+          const [t,ex,n]=sc(clues),b=bestClues?sc(bestClues):[9,9,9];
+          if(t<b[0]||(t===b[0]&&ex<b[1])||(t===b[0]&&ex===b[1]&&n<b[2])){bestLayout=layout;bestSolution=solution;bestClues=[...clues];}
+          if(t===0) break; // parfait : ≤maxClues ET 0 exacts
+          if(t===1) break; // acceptable : ≤maxClues (0 exacts non atteignable en pratique)
         }
       } while((clues.length>maxClues||(noExacts&&clues.some(c=>c.type==='exact'))||hasOver2PerBlock(clues))&&genAttempt<20);
     }finally{Math.random=origRand;}
-    // Utiliser le meilleur fallback si le résultat final a encore des exacts
-    if(noExacts&&bestClues&&clues.some(c=>c.type==='exact')&&bestClues.filter(c=>c.type==='exact').length<clues.filter(c=>c.type==='exact').length){
-      layout=bestLayout;solution=bestSolution;clues=bestClues;
+    // Utiliser le meilleur fallback si disponible et meilleur que le résultat final
+    if(noExacts&&bestClues){
+      const sc=cls=>{const ex=cls.filter(c=>c.type==='exact').length,n=cls.length;return[(n<=maxClues?0:2)+(ex===0?0:1),ex,n];};
+      const c=sc(clues),b=sc(bestClues);
+      if(b[0]<c[0]||(b[0]===c[0]&&b[1]<c[1])||(b[0]===c[0]&&b[1]===c[1]&&b[2]<c[2])){layout=bestLayout;solution=bestSolution;clues=bestClues;}
     }
     if(!layout||!solution){stat(T().gen_fail,'#ff6666');return}
     selBlock=null;selRot=0;placed={};placedRot={};blockRots={};hintCount=0;hintAddedClues=0;
