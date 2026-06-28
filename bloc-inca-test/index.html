@@ -233,7 +233,7 @@ body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!impor
       <option value="hard"   data-i18n="diff_hard">Difficile</option>
       <option value="maitre" data-i18n="diff_maitre">Maître</option>
       <option value="extreme" data-i18n="diff_extreme">Extrême</option>
-      <option value="lab"     data-i18n="diff_lab">Lab (15 blocs)</option>
+      <option value="lab"     data-i18n="diff_lab">Lab (16 blocs)</option>
     </select>
     <button onclick="generate()"    data-i18n="btn_new">Nouveau niveau</button>
     <button class="go" onclick="check()"   data-i18n="btn_check">Vérifier</button>
@@ -352,7 +352,7 @@ body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!impor
 const TRANSLATIONS={
   fr:{
     page_title:'Bloc Inca — Générateur de niveaux',
-    diff_easy:'Facile', diff_medium:'Moyen', diff_hard:'Difficile', diff_maitre:'Maître', diff_extreme:'Extrême', diff_lab:'Lab (15 blocs)',
+    diff_easy:'Facile', diff_medium:'Moyen', diff_hard:'Difficile', diff_maitre:'Maître', diff_extreme:'Extrême', diff_lab:'Lab (16 blocs)',
     seed_label:'Seed', seed_btn:'Choisir un seed', extreme_reveal:'Révéler les blocs',
     seed_modal_title:'Choisir un seed', seed_modal_desc:"Entre un seed pour rejouer ou partager un niveau précis.", seed_cancel:'Annuler', seed_ok:'Générer',
     btn_new:'Nouveau niveau', btn_check:'Vérifier', btn_reset:'Réinitialiser', btn_highlight:'Surbrillance indices',
@@ -689,19 +689,27 @@ function makeLayout(diff='medium'){
   // Un bloc F1 à [P,Q] repose sur les tuiles F0 à (P,Q),(P,Q+1),(P+1,Q),(P+1,Q+1).
   // Aucune contrainte de grille 3×3 : F2 fonctionne avec n'importe quelle forme.
 
-  // Lab : 2 layouts fixes valides (15 blocs : 8F0 + 4F1 + 3F2).
-  // 9F0+4F1+3F2 est mathématiquement impossible : la chaîne H ne peut couvrir que 8 F0
-  // (4 paires dessus/dessous), et toute 9e position F0 est hors portée des 4 F1.
+  // Lab : 4 layouts fixes valides (16 blocs : 9F0 + 4F1 + 3F2).
+  // Rangées décalées : chaque F1 repose sur 1 F0 d'un côté (fournit 2 tuiles) +
+  // 2 F0 de l'autre côté (une tuile chacun) → 4 F1 couvrent 9 F0 distincts.
   if(diff==='lab'){
     const labLayouts=[
-      // H horizontal : deux rangées de 4 F0, F1 entre les rangées, F2 dans les interstices
-      {f0:[[0,0],[0,2],[0,4],[0,6],[2,0],[2,2],[2,4],[2,6]],
-       f1:[[1,0],[1,2],[1,4],[1,6]],
-       f2:[[1,1],[1,3],[1,5]]},
-      // H vertical : deux colonnes de 4 F0, F1 entre les colonnes, F2 dans les interstices
-      {f0:[[0,0],[0,2],[2,0],[2,2],[4,0],[4,2],[6,0],[6,2]],
-       f1:[[0,1],[2,1],[4,1],[6,1]],
-       f2:[[1,1],[3,1],[5,1]]},
+      // Horizontal décalé A : top 4 (cols impairs) + bottom 5 (cols pairs)
+      {f0:[[0,1],[0,3],[0,5],[0,7],[2,0],[2,2],[2,4],[2,6],[2,8]],
+       f1:[[1,1],[1,3],[1,5],[1,7]],
+       f2:[[1,2],[1,4],[1,6]]},
+      // Horizontal décalé B : top 5 (cols pairs) + bottom 4 (cols impairs)
+      {f0:[[0,0],[0,2],[0,4],[0,6],[0,8],[2,1],[2,3],[2,5],[2,7]],
+       f1:[[1,1],[1,3],[1,5],[1,7]],
+       f2:[[1,2],[1,4],[1,6]]},
+      // Vertical décalé C : gauche 4 (rows impairs) + droite 5 (rows pairs)
+      {f0:[[1,0],[3,0],[5,0],[7,0],[0,2],[2,2],[4,2],[6,2],[8,2]],
+       f1:[[1,1],[3,1],[5,1],[7,1]],
+       f2:[[2,1],[4,1],[6,1]]},
+      // Vertical décalé D : gauche 5 (rows pairs) + droite 4 (rows impairs)
+      {f0:[[0,0],[2,0],[4,0],[6,0],[8,0],[1,2],[3,2],[5,2],[7,2]],
+       f1:[[1,1],[3,1],[5,1],[7,1]],
+       f2:[[2,1],[4,1],[6,1]]},
     ];
     return labLayouts[0|Math.random()*labLayouts.length];
   }
