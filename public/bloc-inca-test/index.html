@@ -1762,7 +1762,7 @@ function generate(){
     currentSeed=null; // reset : prochain "Nouveau niveau" sera aléatoire sauf si chooseSeed() est rappelé
     const origRand=Math.random;
     Math.random=mulberry32(seed);
-    const maxClues={hard:24,maitre:20,extreme:20,lab:28}[diff]??Infinity;
+    const maxClues={hard:24,maitre:20,extreme:20,lab:10}[diff]??Infinity;
     const noExacts=diff==='extreme'||diff==='maitre'||diff==='lab';
     let genAttempt=0;
     const hasOver2PerBlock=cls=>{const cnt={};cls.forEach(c=>{const k=`${c.fl},${c.pos[0]},${c.pos[1]}`;cnt[k]=(cnt[k]||0)+1;});return Object.values(cnt).some(n=>n>2);};
