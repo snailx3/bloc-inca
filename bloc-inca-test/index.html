@@ -3,19 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Bloc Inca — Générateur de niveaux / Level Generator</title>
-<meta name="description" content="Bloc Inca Level Generator — Create and solve unique 3D color block puzzles. Multiple difficulty levels: Easy, Medium, Hard, Master. Free online puzzle game. / Générez et résolvez des puzzles de blocs colorés en 3D. Niveaux Facile, Moyen, Difficile, Maître.">
+<!-- SEO-LANG-START -->
+<title>Bloc Inca - Générateur de niveaux</title>
+<meta name="description" content="Créez vos propres puzzles de blocs colorés en 3D. Plusieurs niveaux de difficulté, du facile au lab. Gratuit, sans inscription.">
 <meta name="author" content="ledoudi">
 <meta name="robots" content="index, follow">
-<link rel="canonical" href="https://ledoudi.com/bloc-inca">
+<link rel="canonical" href="https://ledoudi.com/bloc-inca-test/">
+<link rel="alternate" hreflang="fr" href="https://ledoudi.com/bloc-inca-test/">
+<link rel="alternate" hreflang="en" href="https://ledoudi.com/bloc-inca-test/en/">
+<link rel="alternate" hreflang="x-default" href="https://ledoudi.com/bloc-inca-test/">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://ledoudi.com/bloc-inca">
-<meta property="og:title" content="Bloc Inca — Level Generator">
-<meta property="og:description" content="Create and solve unique 3D color block puzzles. Multiple difficulty levels: Easy, Medium, Hard, Master. Free online puzzle game.">
+<meta property="og:url" content="https://ledoudi.com/bloc-inca-test/">
+<meta property="og:title" content="Bloc Inca - Générateur de niveaux">
+<meta property="og:description" content="Créez vos propres puzzles de blocs colorés en 3D. Plusieurs niveaux de difficulté, du facile au lab.">
 <meta property="og:site_name" content="ledoudi">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Bloc Inca — Level Generator">
-<meta name="twitter:description" content="Create and solve unique 3D color block puzzles. Free online puzzle game.">
+<meta name="twitter:title" content="Bloc Inca - Générateur de niveaux">
+<meta name="twitter:description" content="Créez vos propres puzzles de blocs colorés en 3D. Plusieurs niveaux de difficulté, du facile au lab.">
+<!-- SEO-LANG-END -->
 <!-- Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-M44EP58W68"></script>
 <script>
@@ -209,7 +214,7 @@ body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!impor
       <rect x="2" width="1" height="2" fill="#ED2939"/>
     </svg>FR
   </button>
-  <button id="btn-en" onclick="setLang('en')" title="English">
+  <button id="btn-en" onclick="window.location.href='/bloc-inca-test/en/'" title="English">
     <svg width="20" height="14" viewBox="0 0 20 14" style="border-radius:2px;display:block;flex-shrink:0">
       <rect width="20" height="14" fill="#B22234"/>
       <rect y="1.08" width="20" height="1.08" fill="#fff"/>
@@ -351,7 +356,7 @@ body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!impor
 // ── TRADUCTIONS ───────────────────────────────────────────────────────────────
 const TRANSLATIONS={
   fr:{
-    page_title:'Bloc Inca — Générateur de niveaux',
+    page_title:'Bloc Inca - Générateur de niveaux',
     diff_easy:'Facile', diff_medium:'Moyen', diff_hard:'Difficile', diff_maitre:'Maître', diff_extreme:'Extrême', diff_lab:'Lab (16 blocs)',
     seed_label:'Seed', seed_btn:'Choisir un seed', extreme_reveal:'Révéler les blocs',
     seed_modal_title:'Choisir un seed', seed_modal_desc:"Entre un seed pour rejouer ou partager un niveau précis.", seed_cancel:'Annuler', seed_ok:'Générer',
@@ -383,7 +388,7 @@ const TRANSLATIONS={
     footer_contact:'Contact',
   },
   en:{
-    page_title:'Bloc Inca — Level Generator',
+    page_title:'Bloc Inca - Level Generator',
     diff_easy:'Easy', diff_medium:'Medium', diff_hard:'Hard', diff_maitre:'Master', diff_extreme:'Extreme', diff_lab:'Lab (16 blocks)',
     seed_label:'Seed', seed_btn:'Choose seed', extreme_reveal:'Reveal blocks',
     seed_modal_title:'Choose a seed', seed_modal_desc:'Enter a seed to replay or share a specific level.', seed_cancel:'Cancel', seed_ok:'Generate',
@@ -1460,6 +1465,30 @@ function genClues(layout,assignment,difficulty){
         }
       }
       if(!improved) break; // impossible de réduire davantage
+    }
+  }
+
+  // Garde-fou final ≤2 indices par bloc (si le cap ligne ~1434 a raté un cas)
+  for(;;){
+    const blk={};clues.forEach(cl=>{const k=`${cl.fl},${cl.pos[0]},${cl.pos[1]}`;if(!blk[k])blk[k]=[];blk[k].push(cl);});
+    const ov=Object.values(blk).find(a=>a.length>2);if(!ov) break;
+    clues=clues.filter(c=>c!==ov[ov.length-1]);
+  }
+
+  // Post-pruning : nettoyage du système lettre
+  // 1. Convertir les groupes avec 1 seule cellule letter en exact (référence sans sens seul)
+  // 2. Renuméroter les groupes survivants sans trous (évite A→C sans B)
+  {
+    const l2c=Object.fromEntries(Object.entries(c2l).map(([col,ltr])=>[ltr,col]));
+    const grpCnt={};clues.forEach(c=>{if(c.type==='letter') grpCnt[c.groupId]=(grpCnt[c.groupId]||0)+1;});
+    clues=clues.map(c=>{
+      if(c.type==='letter'&&grpCnt[c.groupId]===1){const color=l2c[c.groupId];return color?{...c,type:'exact',color}:c;}
+      return c;
+    });
+    const surv=[...new Set(clues.filter(c=>c.type==='letter').map(c=>c.groupId))].sort();
+    if(surv.length>0){
+      const remap=Object.fromEntries(surv.map((g,i)=>[g,LETTERS[i]]));
+      clues=clues.map(c=>c.type==='letter'?{...c,letter:remap[c.groupId],groupId:remap[c.groupId]}:c);
     }
   }
 
