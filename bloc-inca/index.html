@@ -3,18 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Bloc Inca — Générateur de niveaux / Level Generator</title>
-<meta name="description" content="Bloc Inca Level Generator — Create and solve unique 3D color block puzzles. Multiple difficulty levels: Easy, Medium, Hard, Master. Free online puzzle game. / Générez et résolvez des puzzles de blocs colorés en 3D. Niveaux Facile, Moyen, Difficile, Maître.">
+<title>Bloc Inca | Générateur de niveaux / Level Generator</title>
+<meta name="description" content="Bloc Inca Level Generator | Create and solve unique 3D color block puzzles. Multiple difficulty levels: Easy, Medium, Hard, Master. Free online puzzle game. / Générez et résolvez des puzzles de blocs colorés en 3D. Niveaux Facile, Moyen, Difficile, Maître.">
 <meta name="author" content="ledoudi">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://ledoudi.com/bloc-inca">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ledoudi.com/bloc-inca">
-<meta property="og:title" content="Bloc Inca — Level Generator">
+<meta property="og:title" content="Bloc Inca | Level Generator">
 <meta property="og:description" content="Create and solve unique 3D color block puzzles. Multiple difficulty levels: Easy, Medium, Hard, Master. Free online puzzle game.">
 <meta property="og:site_name" content="ledoudi">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Bloc Inca — Level Generator">
+<meta name="twitter:title" content="Bloc Inca | Level Generator">
 <meta name="twitter:description" content="Create and solve unique 3D color block puzzles. Free online puzzle game.">
 <!-- Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-M44EP58W68"></script>
@@ -213,6 +213,8 @@ html{scroll-behavior:smooth}
 
 /* ── PALETTE ── */
 .palette{padding:20px 22px 22px;min-width:160px}
+.pal-hint{font-family:'DM Sans',sans-serif;font-weight:400;font-size:.85rem;letter-spacing:0;color:var(--ink-2)}
+.pal-sep{margin:0 8px;color:var(--ink-3)}
 .psec{margin-bottom:22px}
 .psec:last-of-type{margin-bottom:8px}
 .psec-title{font-size:.82rem;font-weight:600;color:var(--ink-2);margin-bottom:10px;display:flex;align-items:center;gap:8px}
@@ -406,7 +408,7 @@ footer a:hover{border-color:var(--ink)}
 
   <aside class="palette-col">
   <div class="palette" onclick="deselectBlock()">
-    <h2 data-i18n="pal_title">Blocs</h2>
+    <h2><span data-i18n="pal_title">Blocs</span><span class="pal-hint"><span class="pal-sep" aria-hidden="true">|</span><span data-i18n="pal_hint">cliquer un bloc pour le placer. Cliquer 2 fois pour le faire pivoter.</span></span></h2>
     <div class="psec" id="psec0">
       <div class="psec-title" id="psec-title-f0"><span class="dot d0"></span><span data-i18n="floor0">Étage 0</span></div>
       <div class="prow" id="pf0"></div>
@@ -469,7 +471,7 @@ footer a:hover{border-color:var(--ink)}
 // ── TRADUCTIONS ───────────────────────────────────────────────────────────────
 const TRANSLATIONS={
   fr:{
-    page_title:'Bloc Inca — Générateur de niveaux',
+    page_title:'Bloc Inca | Générateur de niveaux',
     diff_easy:'Facile', diff_medium:'Moyen', diff_hard:'Difficile', diff_maitre:'Maître', diff_extreme:'Extrême',
     seed_label:'Seed', seed_btn:'Choisir un seed', extreme_reveal:'Révéler les blocs',
     seed_modal_title:'Choisir un seed', seed_modal_desc:"Entre un seed pour rejouer ou partager un niveau précis.", seed_cancel:'Annuler', seed_ok:'Générer',
@@ -479,17 +481,17 @@ const TRANSLATIONS={
     status_start:'',
     card_title_default:'Générateur de niveaux Bloc Inca',
     floor0:'Étage 0', floor1:'Étage 1', floor2:'Étage 2',
-    pal_title:'Blocs',
+    pal_title:'Blocs', pal_hint:'cliquer un bloc pour le placer. Cliquer 2 fois pour le faire pivoter.',
     feedback_q:'La difficulté était-elle<br>correcte pour ce niveau ?',
     feedback_thanks:'Merci pour ton retour !',
     col_brown:'Marron', col_purple:'Violet', col_lgreen:'Vert clair',
     col_red:'Rouge', col_dgreen:'Vert foncé', col_blue:'Bleu',
     rules_title:'Règles de génération',
-    help:`<div class="rule rule-colors"><div class="li"><div class="ls" style="background:#8B5E3C"></div>Marron</div><div class="li"><div class="ls" style="background:#9B59B6"></div>Violet</div><div class="li"><div class="ls" style="background:#82E0AA"></div>Vert clair</div><div class="li"><div class="ls" style="background:#E74C3C"></div>Rouge</div><div class="li"><div class="ls" style="background:#1E8449"></div>Vert foncé</div><div class="li"><div class="ls" style="background:#2980B9"></div>Bleu</div></div><div class="rule">Palette → cliquer un bloc puis un emplacement pour le placer. Les cellules grisées sont recouvertes par un étage supérieur.</div><div class="rule"><strong>Couleur pleine</strong> → couleur exacte de cette cellule</div><div class="rule"><strong>✕</strong> → couleur exclue de cette cellule</div><div class="rule"><strong>Diagonale</strong> → l'une ou l'autre des deux couleurs</div><div class="rule"><strong>A / B / C</strong> → même couleur inconnue sur tous les étages</div><div class="rule"><strong>⊙</strong> → les cellules adjacentes ont la même couleur</div>`,
+    help:`<div class="rule rule-colors"><div class="li"><div class="ls" style="background:#8B5E3C"></div>Marron</div><div class="li"><div class="ls" style="background:#9B59B6"></div>Violet</div><div class="li"><div class="ls" style="background:#82E0AA"></div>Vert clair</div><div class="li"><div class="ls" style="background:#E74C3C"></div>Rouge</div><div class="li"><div class="ls" style="background:#1E8449"></div>Vert foncé</div><div class="li"><div class="ls" style="background:#2980B9"></div>Bleu</div></div><div class="rule"><strong>Couleur pleine</strong> → couleur exacte de cette cellule</div><div class="rule"><strong>✕</strong> → couleur exclue de cette cellule</div><div class="rule"><strong>Diagonale</strong> → l'une ou l'autre des deux couleurs</div><div class="rule"><strong>A / B / C</strong> → même couleur inconnue sur tous les étages</div><div class="rule"><strong>⊙</strong> → les cellules adjacentes ont la même couleur</div>`,
     gen_busy:'Génération du niveau…',
     gen_fail:'Disposition impossible, réessayez.',
     gen_ready:(n,c)=>`Niveau prêt ! Placez les ${n} blocs visibles. ${c} cellules révélées.`,
-    card_title_fmt:(d,c,f)=>`${d} — ${c} indices${f}`,
+    card_title_fmt:(d,c,f)=>`${d} | ${c} indices${f}`,
     forced_sfx:(n)=>` · ${n} départ${n!==1?'s':''}`,
     check_win:(ok,tot)=>`🎉 Solution parfaite (${ok}/${tot}) ! Félicitations !`,
     check_partial:(ok,wrong,tot)=>`${ok}/${tot} corrects${wrong?` · <span class="st-bad">${wrong} incorrect${wrong>1?'s':''}</span>`:''}`,
@@ -500,7 +502,7 @@ const TRANSLATIONS={
     footer_contact:'Contact',
   },
   en:{
-    page_title:'Bloc Inca — Level Generator',
+    page_title:'Bloc Inca | Level Generator',
     diff_easy:'Easy', diff_medium:'Medium', diff_hard:'Hard', diff_maitre:'Master', diff_extreme:'Extreme',
     seed_label:'Seed', seed_btn:'Choose seed', extreme_reveal:'Reveal blocks',
     seed_modal_title:'Choose a seed', seed_modal_desc:'Enter a seed to replay or share a specific level.', seed_cancel:'Cancel', seed_ok:'Generate',
@@ -510,17 +512,17 @@ const TRANSLATIONS={
     status_start:'',
     card_title_default:'Bloc Inca Level Generator',
     floor0:'Floor 0', floor1:'Floor 1', floor2:'Floor 2',
-    pal_title:'Blocks',
+    pal_title:'Blocks', pal_hint:'click a block to place it. Click it twice to rotate it.',
     feedback_q:'Was the difficulty<br>correct for this level?',
     feedback_thanks:'Thanks for your feedback!',
     col_brown:'Brown', col_purple:'Purple', col_lgreen:'Light green',
     col_red:'Red', col_dgreen:'Dark green', col_blue:'Blue',
     rules_title:'Generation Rules',
-    help:`<div class="rule rule-colors"><div class="li"><div class="ls" style="background:#8B5E3C"></div>Brown</div><div class="li"><div class="ls" style="background:#9B59B6"></div>Purple</div><div class="li"><div class="ls" style="background:#82E0AA"></div>Light green</div><div class="li"><div class="ls" style="background:#E74C3C"></div>Red</div><div class="li"><div class="ls" style="background:#1E8449"></div>Dark green</div><div class="li"><div class="ls" style="background:#2980B9"></div>Blue</div></div><div class="rule">Palette → click a block then a slot to place it. Greyed-out cells are covered by a higher floor.</div><div class="rule"><strong>Solid color</strong> → exact color of this cell</div><div class="rule"><strong>✕</strong> → this color is excluded from this cell</div><div class="rule"><strong>Diagonal</strong> → one or the other of two colors</div><div class="rule"><strong>A / B / C</strong> → same unknown color across all floors</div><div class="rule"><strong>⊙</strong> → adjacent cells share the same color</div>`,
+    help:`<div class="rule rule-colors"><div class="li"><div class="ls" style="background:#8B5E3C"></div>Brown</div><div class="li"><div class="ls" style="background:#9B59B6"></div>Purple</div><div class="li"><div class="ls" style="background:#82E0AA"></div>Light green</div><div class="li"><div class="ls" style="background:#E74C3C"></div>Red</div><div class="li"><div class="ls" style="background:#1E8449"></div>Dark green</div><div class="li"><div class="ls" style="background:#2980B9"></div>Blue</div></div><div class="rule"><strong>Solid color</strong> → exact color of this cell</div><div class="rule"><strong>✕</strong> → this color is excluded from this cell</div><div class="rule"><strong>Diagonal</strong> → one or the other of two colors</div><div class="rule"><strong>A / B / C</strong> → same unknown color across all floors</div><div class="rule"><strong>⊙</strong> → adjacent cells share the same color</div>`,
     gen_busy:'Generating level…',
     gen_fail:'Layout impossible, try again.',
     gen_ready:(n,c)=>`Ready! Place the ${n} visible blocks. ${c} cells revealed.`,
-    card_title_fmt:(d,c,f)=>`${d} — ${c} clues${f}`,
+    card_title_fmt:(d,c,f)=>`${d} | ${c} clues${f}`,
     forced_sfx:(n)=>` · ${n} start${n!==1?'s':''}`,
     check_win:(ok,tot)=>`🎉 Perfect solution (${ok}/${tot})! Congratulations!`,
     check_partial:(ok,wrong,tot)=>`${ok}/${tot} correct${wrong?` · <span class="st-bad">${wrong} incorrect</span>`:''}`,
