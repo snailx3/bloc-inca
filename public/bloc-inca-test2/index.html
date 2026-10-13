@@ -90,7 +90,7 @@ html{scroll-behavior:smooth}
 .skip:focus{top:12px}
 
 /* ── EN-TÊTE ── */
-.header{max-width:1240px;margin:0 auto 18px;padding:20px 0 0;
+.header{width:fit-content;max-width:1240px;margin:0 auto 18px;padding:20px 0 0;
   display:grid;grid-template-columns:1fr;gap:14px;justify-items:start}
 .brand{display:flex;align-items:center;gap:16px}
 .logo{width:58px;height:58px;flex-shrink:0;filter:drop-shadow(4px 4px 0 var(--shadow));
@@ -130,7 +130,8 @@ html{scroll-behavior:smooth}
 
 /* ── STATUT ── */
 #status{max-width:1240px;margin:0 auto 22px;min-height:24px;font-size:.95rem;font-weight:500;
-  display:flex;align-items:center;gap:10px;color:var(--ink-2)}
+  display:flex;align-items:center;justify-content:center;gap:10px;color:var(--ink-2)}
+#status:empty{display:none}
 #status::before{content:'';width:10px;height:10px;border-radius:3px;flex-shrink:0;
   background:var(--ink-3);border:2px solid var(--line);transition:background-color .2s}
 #status[data-tone="ok"]{color:var(--ok)}   #status[data-tone="ok"]::before{background:var(--ok)}
@@ -140,7 +141,7 @@ html{scroll-behavior:smooth}
 #status .st-bad{color:var(--err);font-weight:700}
 
 /* ── ZONE DE JEU ── */
-.wrap{display:flex;gap:28px;align-items:flex-start;justify-content:flex-start;flex-wrap:wrap;
+.wrap{display:flex;gap:28px;align-items:flex-start;justify-content:center;flex-wrap:wrap;
   max-width:1240px;margin:0 auto;width:100%}
 .palette-col{display:flex;flex-direction:column;flex-basis:530px;flex-shrink:1;flex-grow:1;max-width:600px}
 
@@ -249,7 +250,7 @@ html{scroll-behavior:smooth}
 
 /* ── SEED ── */
 #seed-row{max-width:1240px;margin:18px auto 0;font-size:.85rem;color:var(--ink-2);
-  display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px}
 #seed-display{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;color:var(--ink);font-weight:600;
   background:var(--surface);border:1.5px solid var(--cell-line);padding:3px 8px;border-radius:6px}
 #btn-copy-seed{background:none;border:none;cursor:pointer;color:var(--ink-2);font-size:15px;line-height:1;
@@ -276,7 +277,7 @@ html{scroll-behavior:smooth}
 
 /* ── PIED DE PAGE ── */
 footer{max-width:1240px;margin:56px auto 0;padding:22px 0 30px;font-size:.85rem;color:var(--ink-3);
-  border-top:2px solid var(--line);display:flex;gap:14px;align-items:center}
+  border-top:2px solid var(--line);display:flex;gap:14px;align-items:center;justify-content:center}
 footer a{color:var(--ink);font-weight:600;text-decoration:none;border-bottom:2px solid var(--accent);transition:border-color .15s}
 footer a:hover{border-color:var(--ink)}
 
@@ -370,7 +371,7 @@ footer a:hover{border-color:var(--ink)}
   </div>
 </header>
 
-<div id="status" role="status" aria-live="polite">Cliquez sur « Nouveau niveau » pour commencer !</div>
+<div id="status" role="status" aria-live="polite"></div>
 
 <main class="wrap" id="jeu">
   <section class="card" aria-labelledby="card-title">
@@ -473,7 +474,7 @@ const TRANSLATIONS={
     hide_unused:'Masquer les blocs non utilisés',
     hint_label:(n)=>`Indice ${n}/3`, hint_msg:(n)=>`Indice ${n}/3 révélé.`,
     btn_reveal:'Révéler',
-    status_start:'Cliquez sur « Nouveau niveau » pour commencer !',
+    status_start:'',
     card_title_default:'Générateur de niveaux Bloc Inca',
     floor0:'Étage 0', floor1:'Étage 1', floor2:'Étage 2',
     pal_title:'Blocs',
@@ -493,7 +494,7 @@ const TRANSLATIONS={
     cross_floor_err:'Placement invalide : couleur incompatible avec l\'étage adjacent.',
     reveal_msg:'Solution révélée.',
     reset_msg:'Plateau réinitialisé.',
-    tagline:'Générateur de niveaux gratuit pour le jeu de société Bloc Inca.<br>4 niveaux de difficulté, puzzles uniques à chaque partie.<br>Un bug, une suggestion ? <a href="mailto:contact@ledoudi.com" style="color:inherit;text-decoration:underline;text-underline-offset:2px;">Contactez-nous directement.</a>',
+    tagline:'Générateur de niveaux gratuit pour le jeu de société Bloc Inca.<br>Un bug, une suggestion ? <a href="mailto:contact@ledoudi.com" style="color:inherit;text-decoration:underline;text-underline-offset:2px;">Contactez-nous directement.</a>',
     footer_contact:'Contact',
   },
   en:{
@@ -505,7 +506,7 @@ const TRANSLATIONS={
     hide_unused:'Hide unused blocks',
     hint_label:(n)=>`Hint ${n}/3`, hint_msg:(n)=>`Hint ${n}/3 revealed.`,
     btn_reveal:'Reveal',
-    status_start:'Click "New level" to start!',
+    status_start:'',
     card_title_default:'Bloc Inca Level Generator',
     floor0:'Floor 0', floor1:'Floor 1', floor2:'Floor 2',
     pal_title:'Blocks',
@@ -525,7 +526,7 @@ const TRANSLATIONS={
     cross_floor_err:'Invalid placement: color incompatible with adjacent floor.',
     reveal_msg:'Solution revealed.',
     reset_msg:'Board reset.',
-    tagline:'Free level generator for the Bloc Inca board game.<br>4 difficulty levels, unique puzzles every time.<br>A bug, a suggestion? <a href="mailto:contact@ledoudi.com" style="color:inherit;text-decoration:underline;text-underline-offset:2px;">Contact us directly.</a>',
+    tagline:'Free level generator for the Bloc Inca board game.<br>A bug, a suggestion? <a href="mailto:contact@ledoudi.com" style="color:inherit;text-decoration:underline;text-underline-offset:2px;">Contact us directly.</a>',
     footer_contact:'Contact',
   }
 };
