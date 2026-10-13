@@ -24,192 +24,309 @@
   gtag('js',new Date());
   gtag('config','G-M44EP58W68');
 </script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='5' fill='%232B2118'/%3E%3Crect x='5' y='5' width='10' height='10' rx='2' fill='%238B5E3C'/%3E%3Crect x='17' y='5' width='10' height='10' rx='2' fill='%239B59B6'/%3E%3Crect x='5' y='17' width='10' height='10' rx='2' fill='%23E74C3C'/%3E%3Crect x='17' y='17' width='10' height='10' rx='2' fill='%2382E0AA'/%3E%3C/svg%3E">
 <style>
+/* ══════════════════════════════════════════════════════════════
+   BLOC INCA · Direction « Boîte de jeu »
+   Papier crème, encre brune, une seule couleur d'accent (moutarde).
+   Les 6 couleurs des blocs du jeu physique ne sont pas touchées.
+   ══════════════════════════════════════════════════════════════ */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Georgia,'Times New Roman',serif;background:#110a03;color:#f0dfc0;min-height:100vh;padding:14px}
 
-.header{text-align:center;margin-bottom:14px}
-.header h1{font-size:1.7em;color:#d4a855;letter-spacing:4px;text-transform:uppercase;margin-bottom:10px}
-.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center}
-.controls select,.controls button{
-  padding:7px 14px;font-family:inherit;font-size:.85em;border-radius:5px;
-  border:2px solid #6a4820;background:#1a0d05;color:#f0dfc0;cursor:pointer
+/* ── TOKENS : clair (défaut) ── */
+body.light{
+  --bg:#F4EBDD; --bg-2:#EADCC5; --surface:#FFF8EC;
+  --ink:#2B2118; --ink-2:#5C4A3A; --ink-3:#76604B;
+  --line:#2B2118; --shadow:#2B2118;
+  --accent:#E0A526; --accent-hi:#EBB43C; --on-accent:#2B2118;
+  --ok:#2F7D46; --warn:#A35C0C; --err:#B8352A;
+  --f0:#E8D0AA; --f0-line:#A9773F;
+  --f1:#CFE3C2; --f1-line:#5E8F55;
+  --f2:#CADCEF; --f2-line:#557FA8;
+  --cell-empty:rgba(43,33,24,.07); --cell-line:rgba(43,33,24,.22);
+  --iso-top-0:#C9955B; --iso-l-0:#8A5A2E; --iso-r-0:#A87140;
+  --iso-top-1:#6FAF6A; --iso-l-1:#3E7A44; --iso-r-1:#559458;
+  --iso-top-2:#6E9BD0; --iso-l-2:#3D6597; --iso-r-2:#5480B4;
+  --iso-stroke:#2B2118;
+  --grain-op:.35; --grain-blend:multiply;
 }
-.controls button:hover{background:#281508;border-color:#d4a855}
-.controls button.go{background:#1a3520;border-color:#4a8a50}
-.controls button.go:hover{background:#224428}
+/* ── TOKENS : sombre (« la boîte ouverte le soir ») ── */
+body{
+  --bg:#1A140F; --bg-2:#241C15; --surface:#2A2119;
+  --ink:#F4EBDD; --ink-2:#D2C1A8; --ink-3:#A8937B;
+  --line:#CDBBA1; --shadow:#000;
+  --accent:#E8B03A; --accent-hi:#F2C055; --on-accent:#1A140F;
+  --ok:#6CC383; --warn:#E3A048; --err:#EE7A6A;
+  --f0:#4A3423; --f0-line:#A9773F;
+  --f1:#22402A; --f1-line:#5E9F62;
+  --f2:#1E3350; --f2-line:#5E8DC4;
+  --cell-empty:rgba(244,235,221,.06); --cell-line:rgba(244,235,221,.2);
+  --iso-top-0:#B07C45; --iso-l-0:#6A4220; --iso-r-0:#8A5A30;
+  --iso-top-1:#5E9F5C; --iso-l-1:#2E5E34; --iso-r-1:#437A46;
+  --iso-top-2:#5E8BC4; --iso-l-2:#2C4E7C; --iso-r-2:#3E6699;
+  --iso-stroke:#0E0A07;
+  --grain-op:.5; --grain-blend:soft-light;
 
-#status{text-align:center;margin:8px 0;min-height:20px;font-size:.85em}
+  --r-lg:18px; --r-md:12px; --r-sm:8px;
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);
+  font-family:'DM Sans',system-ui,sans-serif;
+  background:var(--bg); color:var(--ink);
+  min-height:100dvh; padding:20px 16px 0;
+  -webkit-font-smoothing:antialiased;
+  transition:background-color .3s,color .3s;
+}
+body::before{ /* grain papier */
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  opacity:var(--grain-op);mix-blend-mode:var(--grain-blend);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .4 0 0 0 0 .3 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+body>*{position:relative;z-index:1}
+html{scroll-behavior:smooth}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+.skip{position:absolute;left:16px;top:-60px;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;z-index:300;font-weight:600;text-decoration:none}
+.skip:focus{top:12px}
 
-.wrap{display:flex;gap:18px;align-items:flex-start;justify-content:center;flex-wrap:wrap;max-width:1280px;margin:0 auto;width:100%;box-sizing:border-box;padding:0 18px}
-.palette-col{display:flex;flex-direction:column;gap:0;flex-basis:530px;flex-shrink:1;flex-grow:1;max-width:600px}
+/* ── EN-TÊTE ── */
+.header{max-width:1240px;margin:0 auto 18px;padding:20px 0 0;
+  display:grid;grid-template-columns:1fr;gap:14px;justify-items:start}
+.brand{display:flex;align-items:center;gap:16px}
+.logo{width:58px;height:58px;flex-shrink:0;filter:drop-shadow(4px 4px 0 var(--shadow));
+  transition:transform .5s var(--ease-spring)}
+.brand:hover .logo{transform:rotate(90deg)}
+.header h1{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;
+  font-size:clamp(2.4rem,5vw,3.6rem);line-height:.95;letter-spacing:-.035em;color:var(--ink)}
+.tagline{max-width:58ch;font-size:1rem;line-height:1.6;color:var(--ink-2);text-wrap:pretty}
+.tagline a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);
+  text-decoration-thickness:2px;text-underline-offset:3px}
+.tagline a:hover{text-decoration-color:var(--ink)}
 
-/* CARTE DE NIVEAU */
-.card{background:#0a0602;border:3px solid #6a4820;border-radius:10px;padding:18px 24px;min-width:380px;flex-grow:1}
-.card-title{color:#d4a855;font-size:.8em;text-align:center;margin-bottom:14px;letter-spacing:2px;text-transform:uppercase}
+/* ── BARRE D'OUTILS ── */
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.select-wrap{position:relative}
+.select-wrap::after{content:'';position:absolute;right:14px;top:50%;width:8px;height:8px;
+  border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);
+  transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.controls select,.btn{
+  font-family:'DM Sans',sans-serif;font-size:.95rem;font-weight:600;
+  padding:10px 18px;min-height:44px;border-radius:var(--r-md);
+  border:2px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;
+  box-shadow:3px 3px 0 var(--shadow);
+  transition:transform .18s var(--ease-spring),box-shadow .18s var(--ease-spring),background-color .2s
+}
+.controls select{appearance:none;-webkit-appearance:none;padding-right:40px}
+.btn:hover,.controls select:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--shadow)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow)}
+.btn.primary{background:var(--accent);color:var(--on-accent);font-family:'Bricolage Grotesque',sans-serif;
+  font-weight:700;font-size:1.02rem;padding:10px 22px}
+.btn.primary:hover{background:var(--accent-hi)}
+.btn.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.link{background:none;border-color:transparent;box-shadow:none;color:var(--ink-2);
+  text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--cell-line);padding:10px 8px}
+.btn.link:hover{color:var(--ink);transform:none;box-shadow:none;text-decoration-color:var(--ink)}
+.btn.link:active{transform:translateY(1px)}
+
+/* ── STATUT ── */
+#status{max-width:1240px;margin:0 auto 22px;min-height:24px;font-size:.95rem;font-weight:500;
+  display:flex;align-items:center;gap:10px;color:var(--ink-2)}
+#status::before{content:'';width:10px;height:10px;border-radius:3px;flex-shrink:0;
+  background:var(--ink-3);border:2px solid var(--line);transition:background-color .2s}
+#status[data-tone="ok"]{color:var(--ok)}   #status[data-tone="ok"]::before{background:var(--ok)}
+#status[data-tone="warn"]{color:var(--warn)} #status[data-tone="warn"]::before{background:var(--accent)}
+#status[data-tone="err"]{color:var(--err)}  #status[data-tone="err"]::before{background:var(--err)}
+#status[data-tone="info"]{color:var(--ink)} #status[data-tone="info"]::before{background:var(--accent)}
+#status .st-bad{color:var(--err);font-weight:700}
+
+/* ── ZONE DE JEU ── */
+.wrap{display:flex;gap:28px;align-items:flex-start;justify-content:flex-start;flex-wrap:wrap;
+  max-width:1240px;margin:0 auto;width:100%}
+.palette-col{display:flex;flex-direction:column;flex-basis:530px;flex-shrink:1;flex-grow:1;max-width:600px}
+
+.card,.palette{background:var(--surface);border:2px solid var(--line);border-radius:var(--r-lg);
+  box-shadow:6px 6px 0 var(--shadow)}
+.card{padding:22px 28px 24px;min-width:min(380px,100%);flex-grow:0}
+.card-title,.palette h2{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:1.15rem;
+  letter-spacing:-.01em;color:var(--ink);margin-bottom:12px;text-align:left}
+.card-inner{display:flex;gap:32px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+.board-col{display:flex;flex-direction:column;align-items:center;gap:14px}
+.board-col hr{border:none;border-top:2px dashed var(--cell-line);margin:0;width:100%}
 .grid-wrap{display:inline-block;position:relative}
+#iso-svg{display:block;overflow:visible;flex-shrink:0;margin-top:6px}
 
-/* ──────────────────────────────────────────────
-   BLOCS EMPILÉS — VUE DU DESSUS AVEC EFFET 3D
-   Étage 0 : base marron (décalé vers le bas)
-   Étage 1 : vert (légèrement surélevé)
-   Étage 2 : bleu (plus surélevé)
-   La "face latérale" est simulée par box-shadow
-   ────────────────────────────────────────────── */
-.bslot{
-  position:absolute;width:80px;height:80px;
+/* Légende des étages : pastilles « jetons » */
+.floor-legend{display:flex;gap:8px;justify-content:flex-start;margin-bottom:22px;flex-wrap:wrap}
+.fl-dot{display:flex;align-items:center;gap:6px;font-size:.8rem;font-weight:600;color:var(--ink-2);
+  padding:4px 10px 4px 6px;border-radius:999px;background:var(--cell-empty)}
+.fl-dot .sw,.psec-title .dot{width:14px;height:14px;border-radius:4px;display:inline-block;border:2px solid}
+.d0{background:var(--f0);border-color:var(--f0-line)!important}
+.d1{background:var(--f1);border-color:var(--f1-line)!important}
+.d2{background:var(--f2);border-color:var(--f2-line)!important}
+
+/* ── EMPLACEMENTS : les étages montent avec une ombre décalée ── */
+.bslot{position:absolute;width:80px;height:80px;
   display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;
-  gap:2px;padding:3px;border-radius:5px;cursor:pointer;
-  border:2px solid;transition:border-color .12s,box-shadow .12s,transform .12s
-}
-.bslot.f0{
-  background:#3a1e0c;border-color:#6a3a18;
-  box-shadow:none
-}
-.bslot.f1{
-  background:#061e10;border-color:#1a5c38;
-  box-shadow:none;outline:2px solid rgba(30,120,70,.35);outline-offset:-1px
-}
-.bslot.f2{
-  background:#0c1c3a;border-color:#1e3e8a;
-  box-shadow:none;outline:2px solid rgba(40,80,200,.35);outline-offset:-1px
-}
-.bslot:hover{border-color:#d4a855!important}
-.bslot.sel{border-color:#fff!important;box-shadow:0 0 0 2px rgba(255,255,255,.4)!important}
-.bslot.ok {border-color:#4cff4c!important}
-.bslot.bad{border-color:#ff4444!important}
+  gap:3px;padding:4px;border-radius:10px;cursor:pointer;border:2px solid;
+  transition:border-color .15s,box-shadow .2s,transform .2s var(--ease-spring)}
+.bslot.f0{background:var(--f0);border-color:var(--f0-line)}
+.bslot.f1{background:var(--f1);border-color:var(--f1-line);box-shadow:3px 3px 0 color-mix(in srgb,var(--shadow) 45%,transparent)}
+.bslot.f2{background:var(--f2);border-color:var(--f2-line);box-shadow:5px 5px 0 color-mix(in srgb,var(--shadow) 45%,transparent)}
+.bslot:hover{border-color:var(--ink)!important;transform:translate(-1px,-1px)}
+.bslot.sel{border-color:var(--ink)!important;box-shadow:0 0 0 3px var(--accent)!important}
+.bslot.ok{border-color:var(--ok)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 35%,transparent)!important}
+.bslot.bad{border-color:var(--err)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--err) 35%,transparent)!important}
+.bslot.drop{animation:drop .42s var(--ease-spring)}
+@keyframes drop{0%{transform:translateY(-14px) scale(1.06)}60%{transform:translateY(2px) scale(.98)}100%{transform:none}}
 
-/* CELLULES */
-.bcell{width:100%;height:100%;border-radius:3px;position:relative;
-       display:flex;align-items:center;justify-content:center;overflow:hidden}
-.bcell.noclue{background:#191008;border:1px dashed #3a2808}
-.bcell.cross {border:1px solid #3a2808}
-.bcell.cross::after{content:'✕';position:absolute;font-size:18px;color:#ff3333;
-                     text-shadow:0 0 4px #000;pointer-events:none}
-.bcell.two  {background:linear-gradient(135deg,var(--ca) 50%,var(--cb) 50%)}
-.bcell.letter{background:#191008;border:1px solid #5a4020;font-size:15px;
-              font-weight:bold;color:#f0e0a0;user-select:none}
-.bcell.adj  {background:#191008;border:1px solid #5a4020}
+.bcell{width:100%;height:100%;border-radius:5px;position:relative;
+  display:flex;align-items:center;justify-content:center;overflow:hidden}
+.bcell.noclue{background:var(--cell-empty);border:1.5px dashed var(--cell-line)}
+.bcell.cross{border:1.5px solid var(--cell-line)}
+.bcell.cross::after{content:'✕';position:absolute;font-size:19px;font-weight:700;color:#fff;
+  text-shadow:0 0 3px rgba(0,0,0,.6);pointer-events:none}
+.bcell.two{background:linear-gradient(135deg,var(--ca) 50%,var(--cb) 50%)}
+.bcell.letter{background:var(--surface);border:1.5px solid var(--line);
+  font-family:'Bricolage Grotesque',sans-serif;font-size:16px;font-weight:800;color:var(--ink);user-select:none}
+.bcell.adj{background:var(--surface);border:1.5px solid var(--line)}
 .bcell.adj::after{content:attr(data-adjn);position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
-                   width:60%;height:60%;border:2px solid rgba(255,255,255,.8);border-radius:50%;
-                   display:flex;align-items:center;justify-content:center;box-sizing:border-box;
-                   font-size:11px;font-weight:bold;color:rgba(255,255,255,.9);pointer-events:none}
+  width:64%;height:64%;border:2px solid var(--ink);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;color:var(--ink);pointer-events:none}
 .bcell.covered{opacity:.22;pointer-events:none}
-.bslot.peeking{box-shadow:inset 0 0 0 2px rgba(255,200,100,.55)}
-.ghost-slot{position:absolute;z-index:10;cursor:pointer;pointer-events:auto;
-  box-sizing:border-box;border-radius:6px}
-.bslot.dimmed{opacity:.18;pointer-events:none}
+.bslot.peeking{box-shadow:inset 0 0 0 3px var(--accent)}
+.ghost-slot{position:absolute;z-index:10;cursor:pointer;pointer-events:auto;border-radius:10px}
+.bslot.dimmed{opacity:.2;pointer-events:none}
 
-/* LÉGENDE DES ÉTAGES */
-.floor-legend{display:flex;gap:12px;justify-content:center;margin-bottom:10px;font-size:.7em;color:#907050}
-.fl-dot{display:flex;align-items:center;gap:4px}
-.fl-dot span:first-child{width:12px;height:12px;border-radius:2px;display:inline-block;border:1px solid}
+.btn-sm{font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:600;padding:8px 16px;min-height:36px;
+  border-radius:var(--r-sm);border:2px solid var(--line);background:var(--surface);color:var(--ink-2);cursor:pointer;
+  transition:color .15s,border-color .15s,opacity .2s,background-color .15s}
+.btn-sm:hover{color:var(--ink);background:var(--cell-empty)}
+#btn-highlight.on{background:var(--accent);color:var(--on-accent);border-color:var(--line)}
 
-/* PALETTE */
-.palette{background:#0a0602;border:3px solid #6a4820;border-radius:10px;padding:14px 18px;min-width:160px}
-.palette h2{color:#d4a855;font-size:.8em;text-align:center;margin-bottom:10px;letter-spacing:2px;text-transform:uppercase}
-.psec{margin-bottom:20px}
-.psec-title{font-size:.65em;text-transform:uppercase;letter-spacing:1px;color:#907050;
-            margin-bottom:5px;display:flex;align-items:center;gap:4px}
-.psec-title .dot{width:9px;height:9px;border-radius:2px;display:inline-block}
-.prow{display:flex;flex-wrap:wrap;gap:4px}
-.pb{
-  width:50px;height:50px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;
-  gap:1px;padding:3px;border-radius:4px;cursor:pointer;border:2px solid transparent;
-  transition:border-color .12s,opacity .12s;position:relative
+/* ── PALETTE ── */
+.palette{padding:20px 22px 22px;min-width:160px}
+.psec{margin-bottom:22px}
+.psec:last-of-type{margin-bottom:8px}
+.psec-title{font-size:.82rem;font-weight:600;color:var(--ink-2);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.prow{display:flex;flex-wrap:wrap;gap:20px 4px}
+.pb{width:50px;height:50px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;
+  gap:2px;padding:3px;border-radius:9px;cursor:pointer;border:2px solid transparent;position:relative;
+  transition:border-color .15s,opacity .15s,transform .25s var(--ease-spring),box-shadow .2s}
+.pb[data-floor="0"]{background:var(--f0)} .pb[data-floor="1"]{background:var(--f1)} .pb[data-floor="2"]{background:var(--f2)}
+.pb:hover{border-color:var(--ink);transform:translateY(-2px)}
+.pb:active{transform:translateY(1px)}
+.pb.sel{border-color:var(--ink)!important;box-shadow:3px 3px 0 var(--shadow),0 0 0 3px var(--accent);transform:translate(-1px,-2px)}
+.pb.used{opacity:.18;cursor:default;pointer-events:none}
+.pb.greyed{opacity:.18;pointer-events:none;cursor:default;filter:grayscale(70%)}
+.pb .pc{width:100%;height:100%;border-radius:3px}
+.pb .pid{position:absolute;bottom:-17px;left:-6px;right:-6px;text-align:center;font-size:9px;font-weight:600;
+  color:var(--ink-3);white-space:nowrap;font-variant-numeric:tabular-nums}
+#hide-unused-wrap{margin-top:14px;text-align:center}
+
+#feedback-box{margin-top:24px;padding:16px;background:var(--bg-2);border-radius:var(--r-md);text-align:center}
+.fb-q{font-size:.85rem;color:var(--ink-2);margin-bottom:12px;line-height:1.45}
+.fb-row{display:flex;gap:10px;justify-content:center}
+.fb-btn{background:var(--surface);border:2px solid var(--line);border-radius:var(--r-md);padding:8px 22px;
+  font-size:20px;cursor:pointer;line-height:1;box-shadow:3px 3px 0 var(--shadow);
+  transition:transform .18s var(--ease-spring),box-shadow .18s,opacity .2s}
+.fb-btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--shadow)}
+.fb-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow)}
+#feedback-thanks{margin-top:10px;font-size:.85rem;color:var(--ok);font-weight:600}
+
+/* ── RÈGLES : fiche de règles du jeu ── */
+.callout{max-width:1240px;margin:44px auto 0;padding:26px 28px;background:var(--bg-2);border-radius:var(--r-lg)}
+.callout-title{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:1.3rem;letter-spacing:-.015em;
+  color:var(--ink);margin-bottom:16px}
+.callout-body{font-size:.92rem;color:var(--ink-2);line-height:1.55;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:0 36px}
+.callout-body strong{color:var(--ink);font-weight:700}
+.rule{display:flex;align-items:baseline;gap:8px;padding:10px 0;border-bottom:1.5px dashed var(--cell-line)}
+.rule.rule-colors{grid-column:1/-1;align-items:center;padding-bottom:14px}
+.rule-colors{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.li{display:flex;align-items:center;gap:6px;font-weight:500;color:var(--ink)}
+.ls{width:16px;height:16px;border-radius:4px;flex-shrink:0;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.25)}
+
+/* ── SEED ── */
+#seed-row{max-width:1240px;margin:18px auto 0;font-size:.85rem;color:var(--ink-2);
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#seed-display{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;color:var(--ink);font-weight:600;
+  background:var(--surface);border:1.5px solid var(--cell-line);padding:3px 8px;border-radius:6px}
+#btn-copy-seed{background:none;border:none;cursor:pointer;color:var(--ink-2);font-size:15px;line-height:1;
+  padding:6px;border-radius:6px;transition:color .15s,background-color .15s}
+#btn-copy-seed:hover{color:var(--ink);background:var(--cell-empty)}
+#btn-copy-seed.copied{color:var(--ok)}
+
+/* ── MODALE SEED ── */
+#seed-modal{display:none;position:fixed;inset:0;background:color-mix(in srgb,var(--ink) 45%,transparent);
+  backdrop-filter:blur(3px);z-index:1000;align-items:center;justify-content:center;padding:16px}
+.modal-box{background:var(--surface);border:2px solid var(--line);border-radius:var(--r-lg);padding:30px 32px;
+  width:min(440px,100%);position:relative;box-shadow:8px 8px 0 var(--shadow);animation:pop .3s var(--ease-spring)}
+@keyframes pop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+.modal-close{position:absolute;top:12px;right:12px;background:none;border:none;color:var(--ink-2);font-size:18px;
+  cursor:pointer;line-height:1;width:36px;height:36px;border-radius:8px}
+.modal-close:hover{background:var(--cell-empty);color:var(--ink)}
+.modal-box h3{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:1.35rem;letter-spacing:-.015em;
+  color:var(--ink);margin-bottom:8px}
+.modal-box p{font-size:.9rem;color:var(--ink-2);margin-bottom:16px;line-height:1.5}
+#seed-input{width:100%;font-size:15px;padding:12px 14px;background:var(--bg);border:2px solid var(--line);
+  border-radius:var(--r-md);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;margin-bottom:18px}
+#seed-input::placeholder{color:var(--ink-3)}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;align-items:center}
+
+/* ── PIED DE PAGE ── */
+footer{max-width:1240px;margin:56px auto 0;padding:22px 0 30px;font-size:.85rem;color:var(--ink-3);
+  border-top:2px solid var(--line);display:flex;gap:14px;align-items:center}
+footer a{color:var(--ink);font-weight:600;text-decoration:none;border-bottom:2px solid var(--accent);transition:border-color .15s}
+footer a:hover{border-color:var(--ink)}
+
+/* ── LANGUE + THÈME : segment « jeton » ── */
+#lang-sw{position:fixed;top:14px;right:16px;z-index:200;display:flex;gap:2px;align-items:center;padding:4px;
+  background:var(--surface);border:2px solid var(--line);border-radius:12px;box-shadow:3px 3px 0 var(--shadow)}
+#lang-sw button{background:none;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;
+  padding:6px 8px;min-height:32px;line-height:1;color:var(--ink);display:flex;align-items:center;gap:6px;
+  font-family:inherit;letter-spacing:.3px;transition:background-color .15s,opacity .15s}
+#lang-sw button.active{background:var(--accent);color:var(--on-accent)}
+#lang-sw button:not(.active){opacity:.55}
+#lang-sw button:hover{opacity:1}
+#btn-theme{opacity:.8!important}
+.sw-sep{width:2px;height:18px;background:var(--cell-line);margin:0 2px}
+
+/* ── ENTRÉE ÉCHELONNÉE ── */
+@media (prefers-reduced-motion:no-preference){
+  .header>*,#status,.wrap>*,.callout,#seed-row{animation:rise .6s var(--ease-spring) both}
+  .header>:nth-child(2){animation-delay:.06s} .header>:nth-child(3){animation-delay:.12s}
+  #status{animation-delay:.16s} .wrap>:nth-child(1){animation-delay:.2s} .wrap>:nth-child(2){animation-delay:.28s}
+  .callout{animation-delay:.34s} #seed-row{animation-delay:.38s}
 }
-.pb:hover{border-color:#d4a855}
-.pb.sel {border-color:#fff!important;box-shadow:0 0 5px rgba(255,255,255,.4)}
-.pb.used{opacity:.15;cursor:default;pointer-events:none}
-.pb .pc{width:100%;height:100%;border-radius:2px}
-.pb .pid{position:absolute;bottom:-13px;left:0;right:0;text-align:center;font-size:7px;color:#907050}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-/* CALLOUT RÈGLES */
-.li{display:flex;align-items:center;gap:3px}
-.ls{width:11px;height:11px;border-radius:2px;flex-shrink:0}
-.callout{background:#120906;border:1px solid #3a2010;border-left:4px solid #d4a855;
-  border-radius:8px;padding:16px 20px;max-width:700px;margin:20px auto 0}
-.callout-title{color:#d4a855;font-size:.75em;font-weight:bold;letter-spacing:2px;
-  text-transform:uppercase;margin-bottom:12px}
-.callout-body{font-size:.72em;color:#b09060;line-height:1.6}
-.rule{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #200d03}
-.rule:last-child{border-bottom:none}
-.rule-colors{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-
-/* ── TAGLINE ── */
-.tagline{text-align:center;font-size:.85em;color:#a08050;margin:22px 0 22px;
-         font-style:italic;letter-spacing:.5px;line-height:1.9}
-
-/* ── FOOTER ── */
-footer{text-align:center;margin-top:28px;padding:14px;font-size:.75em;
-       color:#6a5030;border-top:1px solid #2a1808}
-footer a{color:#907040;text-decoration:none;transition:color .15s}
-footer a:hover{color:#d4a855}
-
-/* ── LANGUE + THEME ── */
-#lang-sw{position:fixed;top:12px;right:16px;z-index:200;display:flex;gap:3px;align-items:center}
-#lang-sw button{background:none;border:2px solid transparent;border-radius:6px;font-size:12px;
-  cursor:pointer;padding:4px 7px;line-height:1;transition:border-color .15s,opacity .15s;color:inherit;
-  display:flex;align-items:center;gap:5px;font-family:inherit;letter-spacing:.5px}
-#lang-sw button.active{border-color:#d4a855}
-#lang-sw button:not(.active){opacity:.4}
-#lang-sw button:hover{opacity:1;border-color:#a07030}
-#btn-theme{opacity:.6!important;border-color:transparent!important;padding:4px 6px!important}
-#btn-theme:hover{opacity:1!important}
-.sw-sep{opacity:.25;margin:0 2px;font-size:14px;line-height:1}
-
-/* ── LIGHT MODE ── */
-body.light{background:#f0e6d0;color:#3a2010}
-body.light .card{background:#faf0de;border-color:#c8a060}
-body.light .palette{background:#faf0de;border-color:#c8a060}
-body.light .card-title{color:#7a4010}
-body.light .palette h2{color:#7a4010}
-body.light .header h1{color:#8a5010}
-body.light .controls select,
-body.light .controls button{background:#e8d4a0;border-color:#b08040;color:#3a1a06}
-body.light .controls button:hover{background:#d8c080;border-color:#c09020}
-body.light .controls button.go{background:#b8d4a0;border-color:#608040;color:#1a3010}
-body.light .controls button.go:hover{background:#a4c480}
-body.light .bslot.f0{background:#d4b898;border-color:#a07840}
-body.light .bslot.f1{background:#b0e0c0;border-color:#2a8050;outline-color:rgba(30,120,70,.3)}
-body.light .bslot.f2{background:#a0b8d8;border-color:#4868a8;outline-color:rgba(50,80,180,.3)}
-body.light .bcell.noclue{background:#c8aa80;border-color:#907050}
-body.light .bcell.cross{border-color:#907050}
-body.light .bcell.letter{background:#c8aa80;border-color:#907050;color:#3a2010}
-body.light .bcell.adj{background:#c8aa80;border-color:#907050}
-body.light .floor-legend{color:#5a4020}
-body.light .psec-title{color:#5a4020}
-body.light .pb[data-floor="0"]{background:#e0c4a0!important}
-body.light .pb[data-floor="1"]{background:#a8d8b8!important}
-body.light .pb[data-floor="2"]{background:#a8c0e0!important}
-body.light .pb .pid{color:#5a4020}
-body.light .callout{background:#f5ecd8;border-color:#c8a060}
-body.light .callout-title{color:#7a4010}
-body.light .callout-body{color:#5a3a18}
-body.light .rule{border-color:#d8c090}
-body.light .tagline{color:#6a4020}
-body.light footer{color:#5a3a18;border-top-color:#c8a060}
-body.light footer a{color:#7a4020}
-body.light footer a:hover{color:#5a2808}
-body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!important}
+/* ── MOBILE ── */
+@media (max-width:640px){
+  body{padding-top:70px}
+  .card{padding:18px 16px}
+  .palette-col{max-width:100%!important;flex-basis:100%!important}
+  .callout{padding:20px 18px}
+  .logo{width:46px;height:46px}
+}
 </style>
+
 </head>
-<body>
+<body class="light">
 
 <div id="lang-sw">
-  <button id="btn-theme" onclick="toggleTheme()" title="Mode clair / sombre">
-    <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="currentColor"/><line x1="8" y1="1" x2="8" y2="3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="8" y1="13" x2="8" y2="15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="1" y1="8" x2="3" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="13" y1="8" x2="15" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="3.1" y1="3.1" x2="4.5" y2="4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="11.5" y1="11.5" x2="12.9" y2="12.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="12.9" y1="3.1" x2="11.5" y2="4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="4.5" y1="11.5" x2="3.1" y2="12.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-  </button>
-  <span class="sw-sep">|</span>
+  <button id="btn-theme" onclick="toggleTheme()" title="Mode clair / sombre" aria-label="Mode clair / sombre"></button>
+  <span class="sw-sep" aria-hidden="true"></span>
   <button id="btn-fr" onclick="setLang('fr')" title="Français">
-    <svg width="20" height="14" viewBox="0 0 3 2" style="border-radius:2px;display:block;flex-shrink:0">
+    <svg width="20" height="14" viewBox="0 0 3 2" style="border-radius:3px;display:block;flex-shrink:0" aria-hidden="true">
       <rect width="1" height="2" fill="#002395"/>
       <rect x="1" width="1" height="2" fill="#fff"/>
       <rect x="2" width="1" height="2" fill="#ED2939"/>
     </svg>FR
   </button>
   <button id="btn-en" onclick="setLang('en')" title="English">
-    <svg width="20" height="14" viewBox="0 0 20 14" style="border-radius:2px;display:block;flex-shrink:0">
+    <svg width="20" height="14" viewBox="0 0 20 14" style="border-radius:3px;display:block;flex-shrink:0" aria-hidden="true">
       <rect width="20" height="14" fill="#B22234"/>
       <rect y="1.08" width="20" height="1.08" fill="#fff"/>
       <rect y="3.23" width="20" height="1.08" fill="#fff"/>
@@ -222,118 +339,118 @@ body.light #feedback-box{background:#f5ecd8!important;border-color:#c8a060!impor
   </button>
 </div>
 
-<div class="header">
-  <h1>🏔 Bloc Inca</h1>
+<header class="header">
+  <div class="brand">
+    <!-- Logo = le bloc F0-1 du jeu physique (marron, violet / rouge, vert clair) -->
+    <svg class="logo" viewBox="0 0 58 58" aria-hidden="true">
+      <rect x="1" y="1" width="56" height="56" rx="12" fill="var(--surface)" stroke="var(--line)" stroke-width="2"/>
+      <rect x="6" y="6" width="22" height="22" rx="5" fill="#8B5E3C"/>
+      <rect x="30" y="6" width="22" height="22" rx="5" fill="#9B59B6"/>
+      <rect x="6" y="30" width="22" height="22" rx="5" fill="#E74C3C"/>
+      <rect x="30" y="30" width="22" height="22" rx="5" fill="#82E0AA"/>
+    </svg>
+    <h1>Bloc Inca</h1>
+  </div>
   <p class="tagline" data-i18n-html="tagline">Générez des puzzles uniques et résolvez-les en plaçant les blocs au bon endroit.</p>
-  <div class="controls">
-    <select id="diff">
-      <option value="easy"   data-i18n="diff_easy">Facile</option>
-      <option value="medium" data-i18n="diff_medium" selected>Moyen</option>
-      <option value="hard"   data-i18n="diff_hard">Difficile</option>
-      <option value="maitre" data-i18n="diff_maitre">Maître</option>
-      <option value="extreme" data-i18n="diff_extreme">Extrême</option>
-    </select>
-    <button onclick="generate()"    data-i18n="btn_new">Nouveau niveau</button>
-    <button class="go" onclick="check()"   data-i18n="btn_check">Vérifier</button>
-    <button id="btn-hint" onclick="hint()">Indice 1/3</button>
-    <button onclick="resetPlaced()" data-i18n="btn_reset">Réinitialiser</button>
+  <div class="controls" role="toolbar" aria-label="Partie">
+    <span class="select-wrap">
+      <select id="diff" aria-label="Difficulté">
+        <option value="easy"   data-i18n="diff_easy">Facile</option>
+        <option value="medium" data-i18n="diff_medium" selected>Moyen</option>
+        <option value="hard"   data-i18n="diff_hard">Difficile</option>
+        <option value="maitre" data-i18n="diff_maitre">Maître</option>
+        <option value="extreme" data-i18n="diff_extreme">Extrême</option>
+      </select>
+    </span>
+    <button class="btn primary" onclick="generate()" data-i18n="btn_new">Nouveau niveau</button>
+    <button class="btn go" onclick="check()" data-i18n="btn_check">Vérifier</button>
+    <button class="btn" id="btn-hint" onclick="hint()">Indice 1/3</button>
+    <button class="btn link" onclick="resetPlaced()" data-i18n="btn_reset">Réinitialiser</button>
   </div>
-</div>
+</header>
 
-<div id="status">Cliquez sur « Nouveau niveau » pour commencer !</div>
+<div id="status" role="status" aria-live="polite">Cliquez sur « Nouveau niveau » pour commencer !</div>
 
-<div class="wrap">
-  <div class="card">
-    <div class="card-title" id="card-title">Générateur de niveaux Bloc Inca</div>
+<main class="wrap" id="jeu">
+  <section class="card" aria-labelledby="card-title">
+    <h2 class="card-title" id="card-title">Générateur de niveaux Bloc Inca</h2>
 
-    <!-- Légende des étages -->
     <div class="floor-legend">
-      <div class="fl-dot"><span style="background:#3a1e0c;border-color:#6a3a18"></span><span data-i18n="floor0">Étage 0</span></div>
-      <div class="fl-dot"><span style="background:#0c3018;border-color:#286840"></span><span data-i18n="floor1">Étage 1</span></div>
-      <div class="fl-dot"><span style="background:#0c1c3a;border-color:#1e3e8a"></span><span data-i18n="floor2">Étage 2</span></div>
+      <div class="fl-dot"><span class="sw d0"></span><span data-i18n="floor0">Étage 0</span></div>
+      <div class="fl-dot"><span class="sw d1"></span><span data-i18n="floor1">Étage 1</span></div>
+      <div class="fl-dot"><span class="sw d2"></span><span data-i18n="floor2">Étage 2</span></div>
     </div>
 
-    <!-- Vue isométrique 3D -->
-    <svg id="iso-svg" viewBox="0 0 200 120" width="200" height="120"
-         style="display:block;margin:0 auto 52px;overflow:visible"></svg>
-
-    <div style="text-align:center;margin-bottom:8px">
-      <button id="btn-highlight" onclick="toggleHighlight()"
-        style="display:none;font-size:10px;padding:3px 10px;background:#1e1208;border:1px solid #6a4020;border-radius:4px;color:#c09050;cursor:pointer;transition:color .15s,border-color .15s;"
-        data-i18n="btn_highlight">Surbrillance indices</button>
-    </div>
-
-    <!-- Vue unifiée : vue du dessus empilée -->
-    <div style="display:flex;justify-content:center">
-      <div class="grid-wrap">
-        <div id="grid" style="position:relative"></div>
+    <div class="card-inner">
+      <div class="board-col">
+        <div class="grid-wrap">
+          <div id="grid" style="position:relative"></div>
+        </div>
+        <hr>
+        <button id="btn-highlight" class="btn-sm" onclick="toggleHighlight()"
+          style="display:none;opacity:.4;cursor:not-allowed;pointer-events:none"
+          data-i18n="btn_highlight">Surbrillance indices</button>
       </div>
+      <svg id="iso-svg" viewBox="0 0 200 120" width="380" height="228" aria-hidden="true"></svg>
     </div>
-  </div>
+  </section>
 
-  <div class="palette-col">
+  <aside class="palette-col">
   <div class="palette" onclick="deselectBlock()">
     <h2 data-i18n="pal_title">Blocs</h2>
     <div class="psec" id="psec0">
-      <div class="psec-title" id="psec-title-f0"><span class="dot" style="background:#3a1e0c;border:1px solid #6a3a18"></span><span data-i18n="floor0">Étage 0</span></div>
+      <div class="psec-title" id="psec-title-f0"><span class="dot d0"></span><span data-i18n="floor0">Étage 0</span></div>
       <div class="prow" id="pf0"></div>
     </div>
     <div class="psec" id="psec1">
-      <div class="psec-title" id="psec-title-f1"><span class="dot" style="background:#0c3018;border:1px solid #286840"></span><span data-i18n="floor1">Étage 1</span></div>
+      <div class="psec-title" id="psec-title-f1"><span class="dot d1"></span><span data-i18n="floor1">Étage 1</span></div>
       <div class="prow" id="pf1"></div>
     </div>
     <div class="psec" id="psec2">
-      <div class="psec-title" id="psec-title-f2"><span class="dot" style="background:#0c1c3a;border:1px solid #1e3e8a"></span><span data-i18n="floor2">Étage 2</span></div>
+      <div class="psec-title" id="psec-title-f2"><span class="dot d2"></span><span data-i18n="floor2">Étage 2</span></div>
       <div class="prow" id="pf2"></div>
     </div>
 
-    <div id="feedback-box" style="display:none;margin-top:22px;padding:14px 12px;background:#100804;border:2px solid #4a3010;border-radius:8px;text-align:center;">
-      <div data-i18n-html="feedback_q" style="font-size:11px;color:#a07040;margin-bottom:10px;line-height:1.4;">La difficulté était-elle<br>correcte pour ce niveau ?</div>
-      <div style="display:flex;gap:10px;justify-content:center;">
-        <button onclick="sendFeedback('yes')"
-          style="background:#0d2e0d;color:#4cdd4c;border:2px solid #2a7a2a;border-radius:7px;
-                 padding:8px 20px;font-size:20px;cursor:pointer;line-height:1;transition:opacity .2s;">👍</button>
-        <button onclick="sendFeedback('no')"
-          style="background:#2e0d0d;color:#dd4c4c;border:2px solid #7a2a2a;border-radius:7px;
-                 padding:8px 20px;font-size:20px;cursor:pointer;line-height:1;transition:opacity .2s;">👎</button>
+    <div id="feedback-box" style="display:none">
+      <div class="fb-q" data-i18n-html="feedback_q">La difficulté était-elle<br>correcte pour ce niveau ?</div>
+      <div class="fb-row">
+        <button class="fb-btn" onclick="sendFeedback('yes')" aria-label="Oui">👍</button>
+        <button class="fb-btn" onclick="sendFeedback('no')" aria-label="Non">👎</button>
       </div>
-      <div id="feedback-thanks" data-i18n="feedback_thanks" style="display:none;margin-top:10px;font-size:12px;color:#6abf6a;">Merci pour ton retour !</div>
+      <div id="feedback-thanks" data-i18n="feedback_thanks" style="display:none">Merci pour ton retour !</div>
     </div>
   </div>
-  </div>
-  </div>
-</div>
+  </aside>
+</main>
 
-<div class="callout">
-  <div class="callout-title" data-i18n="rules_title">Règles de génération</div>
+<section class="callout" aria-labelledby="rules-h">
+  <h2 class="callout-title" id="rules-h" data-i18n="rules_title">Règles de génération</h2>
   <div class="callout-body" data-i18n-html="help"></div>
-</div>
+</section>
 
-<div id="seed-row" style="text-align:center;margin:16px auto 0;font-size:11px;color:#a07040;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;">
-  <span>Seed&nbsp;: <span id="seed-display" style="font-family:monospace;color:#d4a855;">—</span></span>
-  <button onclick="copySeed()" title="Copier le seed" style="background:none;border:none;cursor:pointer;color:#a07040;padding:0 2px;font-size:13px;line-height:1;vertical-align:middle;opacity:.8;" id="btn-copy-seed">⧉</button>
-  <button onclick="openSeedModal()" style="font-size:10px;padding:3px 9px;background:#1e1208;border:1px solid #6a4020;border-radius:4px;color:#c09050;cursor:pointer;" data-i18n="seed_btn">Choisir un seed</button>
+<div id="seed-row">
+  <span>Seed&nbsp;: <span id="seed-display">—</span></span>
+  <button onclick="copySeed()" title="Copier le seed" aria-label="Copier le seed" id="btn-copy-seed">⧉</button>
+  <button class="btn-sm" onclick="openSeedModal()" data-i18n="seed_btn">Choisir un seed</button>
 </div>
 
 <!-- Modal seed -->
-<div id="seed-modal" onclick="if(event.target===this)closeSeedModal()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:1000;align-items:center;justify-content:center;">
-  <div style="background:#1a0e05;border:2px solid #6a4820;border-radius:12px;padding:32px 36px;min-width:320px;max-width:90vw;position:relative;box-shadow:0 8px 40px rgba(0,0,0,.8);">
-    <button onclick="closeSeedModal()" style="position:absolute;top:12px;right:14px;background:none;border:none;color:#907050;font-size:18px;cursor:pointer;line-height:1;padding:2px 6px;" title="Fermer">✕</button>
-    <h3 style="color:#d4a855;font-size:.95em;letter-spacing:2px;text-transform:uppercase;margin-bottom:18px;" data-i18n="seed_modal_title">Choisir un seed</h3>
-    <p style="font-size:.75em;color:#7a6040;margin-bottom:14px;line-height:1.5;" data-i18n="seed_modal_desc">Entre un seed pour rejouer ou partager un niveau précis.</p>
+<div id="seed-modal" onclick="if(event.target===this)closeSeedModal()" role="dialog" aria-modal="true" aria-labelledby="seed-h">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeSeedModal()" title="Fermer" aria-label="Fermer">✕</button>
+    <h3 id="seed-h" data-i18n="seed_modal_title">Choisir un seed</h3>
+    <p data-i18n="seed_modal_desc">Entre un seed pour rejouer ou partager un niveau précis.</p>
     <input id="seed-input" type="text" inputmode="text" placeholder="ex: A-42691350 ou 42691350"
-      style="width:100%;font-size:13px;padding:8px 12px;background:#0e0803;border:1px solid #6a4020;border-radius:6px;color:#d4a855;font-family:monospace;box-sizing:border-box;margin-bottom:16px;"
       onkeydown="if(event.key==='Enter')applySeed();if(event.key==='Escape')closeSeedModal()">
-    <div style="display:flex;gap:10px;justify-content:flex-end;">
-      <button onclick="closeSeedModal()" style="font-size:12px;padding:7px 18px;background:#1a0e05;border:1px solid #4a2808;border-radius:6px;color:#7a5030;cursor:pointer;" data-i18n="seed_cancel">Annuler</button>
-      <button onclick="applySeed()" style="font-size:12px;padding:7px 18px;background:#3a2010;border:1px solid #a06030;border-radius:6px;color:#e0b060;cursor:pointer;font-weight:bold;" data-i18n="seed_ok">Générer</button>
+    <div class="modal-actions">
+      <button class="btn link" onclick="closeSeedModal()" data-i18n="seed_cancel">Annuler</button>
+      <button class="btn primary" onclick="applySeed()" data-i18n="seed_ok">Générer</button>
     </div>
   </div>
 </div>
 
 <footer>
   <a href="mailto:contact@ledoudi.com" data-i18n="footer_contact">Contact</a>
-  &nbsp;·&nbsp;
   <span>© 2026 ledoudi</span>
 </footer>
 
@@ -366,7 +483,7 @@ const TRANSLATIONS={
     card_title_fmt:(d,c,f)=>`${d} — ${c} indices${f}`,
     forced_sfx:(n)=>` · ${n} départ${n!==1?'s':''}`,
     check_win:(ok,tot)=>`🎉 Solution parfaite (${ok}/${tot}) ! Félicitations !`,
-    check_partial:(ok,wrong,tot)=>`${ok}/${tot} corrects${wrong?` · <span style="color:#ff5555">${wrong} incorrect${wrong>1?'s':''}</span>`:''}`,
+    check_partial:(ok,wrong,tot)=>`${ok}/${tot} corrects${wrong?` · <span class="st-bad">${wrong} incorrect${wrong>1?'s':''}</span>`:''}`,
     cross_floor_err:'Placement invalide : couleur incompatible avec l\'étage adjacent.',
     reveal_msg:'Solution révélée.',
     reset_msg:'Plateau réinitialisé.',
@@ -397,7 +514,7 @@ const TRANSLATIONS={
     card_title_fmt:(d,c,f)=>`${d} — ${c} clues${f}`,
     forced_sfx:(n)=>` · ${n} start${n!==1?'s':''}`,
     check_win:(ok,tot)=>`🎉 Perfect solution (${ok}/${tot})! Congratulations!`,
-    check_partial:(ok,wrong,tot)=>`${ok}/${tot} correct${wrong?` · <span style="color:#ff5555">${wrong} incorrect</span>`:''}`,
+    check_partial:(ok,wrong,tot)=>`${ok}/${tot} correct${wrong?` · <span class="st-bad">${wrong} incorrect</span>`:''}`,
     cross_floor_err:'Invalid placement: color incompatible with adjacent floor.',
     reveal_msg:'Solution revealed.',
     reset_msg:'Board reset.',
@@ -1278,7 +1395,7 @@ function copySeed(){
   if(txt==='—') return;
   const val=txt.replace(/^#/,''); // copie "A-12345" complet (sans #)
   const btn=document.getElementById('btn-copy-seed');
-  const ok=()=>{btn.textContent='✓';btn.style.color='#6abf6a';setTimeout(()=>{btn.textContent='⧉';btn.style.color='#a07040';},1500);};
+  const ok=()=>{btn.textContent='✓';btn.classList.add('copied');setTimeout(()=>{btn.textContent='⧉';btn.classList.remove('copied');},1500);};
   const fallback=()=>{
     const ta=document.createElement('textarea');
     ta.value=val;ta.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';
@@ -1294,7 +1411,7 @@ function copySeed(){
 function toggleHighlight(){
   highlightMode=!highlightMode;
   const btn=document.getElementById('btn-highlight');
-  if(btn){btn.style.borderColor=highlightMode?'#d4a855':'#6a4020';btn.style.color=highlightMode?'#d4a855':'#c09050';}
+  if(btn) btn.classList.toggle('on',highlightMode);
   renderGrid();
 }
 
@@ -1363,7 +1480,7 @@ function generate(){
     }finally{Math.random=origRand;}
     if(!layout||!solution){stat(T().gen_fail,'#ff6666');return}
     selBlock=null;selRot=0;placed={};placedRot={};blockRots={};hintCount=0;hintAddedClues=0;
-    if(highlightMode){highlightMode=false;const hb=document.getElementById('btn-highlight');if(hb){hb.style.borderColor='#6a4020';hb.style.color='#c09050';}}
+    if(highlightMode){highlightMode=false;const hb=document.getElementById('btn-highlight');if(hb) hb.classList.remove('on');}
     const _bhBtn=document.getElementById('btn-highlight');if(_bhBtn)_bhBtn.style.display='';
     // Extrême : palette floutée jusqu'à révélation
     const isExtreme=diff==='extreme';
@@ -1393,6 +1510,7 @@ function generate(){
 // BS = taille d'un bloc (px). F0 en coords de blocs [r,c], F1/F2 en coords de tuiles [P,Q].
 // Pixel d'un bloc F0 : (c*BS, r*BS). Pixel d'un bloc F1/F2 : (Q*(BS/2), P*(BS/2)).
 const BS=80;
+let justPlaced=null;
 
 function renderGrid(){
   const g=document.getElementById('grid');
@@ -1411,6 +1529,7 @@ function renderGrid(){
   function addSlot(fl,r,c,posL,posT){
     const sid=`slot-${fl}-${r}-${c}`;
     const div=document.createElement('div');
+    if(sid===justPlaced) div.classList.add('drop');
     div.className=`bslot f${fl}`;
     div.id=sid;
     div.style.left=`${posL}px`;
@@ -1486,6 +1605,7 @@ function renderGrid(){
       g.appendChild(ghost);
     });
   }
+  justPlaced=null;
 }
 
 function renderPalette(){
@@ -1512,7 +1632,6 @@ function renderPalette(){
       usedInFloor.push(block);
       const div=document.createElement('div');
       div.className='pb';div.id=`pb-${block.id}`;div.dataset.bid=block.id;div.dataset.floor=f;
-      div.style.background={0:'#3a1e0c',1:'#0c3018',2:'#0c1c3a'}[f];
       const isSel=selBlock===block.id;
       const dispRot=isSel?selRot:(blockRots[block.id]||0);
       const displayC=dispRot>0?rotateBlock(block.c,dispRot):block.c;
@@ -1531,14 +1650,14 @@ function renderPalette(){
 
     // Mettre à jour le titre et masquer la section si vide
     if(psec) psec.style.display=usedInFloor.length===0?'none':'';
-    if(titleEl) titleEl.innerHTML=`<span class="dot" style="${floorDots[f]}"></span>${floorNames[f]} (${usedInFloor.length})`;
+    if(titleEl) titleEl.innerHTML=`<span class="dot d${f}"></span>${floorNames[f]} (${usedInFloor.length})`;
   });
 
   // Adapter la largeur au nombre max de blocs sur une ligne
   const maxBlocks=Math.max(...['pf0','pf1','pf2'].map(id=>document.getElementById(id)?.querySelectorAll('.pb').length||0));
   const palCol=document.querySelector('.palette-col');
   if(palCol&&maxBlocks>0){
-    const pw=54*maxBlocks+38; // 54px/bloc (50+4gap) - 4gap_fin + 36pad + 6border
+    const pw=54*maxBlocks+48; // 54px/bloc (50+4gap) - 4gap_fin + 36pad + 6border
     palCol.style.flexBasis=pw+'px';
     palCol.style.maxWidth=pw+'px';
   }
@@ -1602,9 +1721,9 @@ function renderIso(){
     const SW2=[o.x-TW,   o.y+BH];
     const BOT=[o.x,      o.y+TH+BH];
 
-    s+=`<polygon points="${[E,S,BOT,SE2].map(P).join(' ')}" fill="${SIDE_R[fl]}" stroke="#00000099" stroke-width="1"/>`;
-    s+=`<polygon points="${[W2,S,BOT,SW2].map(P).join(' ')}" fill="${SIDE_L[fl]}" stroke="#00000099" stroke-width="1"/>`;
-    s+=`<polygon points="${[N,E,S,W2].map(P).join(' ')}" fill="${FTOP[fl]}" stroke="#000000bb" stroke-width="1.5"/>`;
+    s+=`<polygon points="${[E,S,BOT,SE2].map(P).join(' ')}" style="fill:var(--iso-r-${fl});stroke:var(--iso-stroke)" stroke-width="1"/>`;
+    s+=`<polygon points="${[W2,S,BOT,SW2].map(P).join(' ')}" style="fill:var(--iso-l-${fl});stroke:var(--iso-stroke)" stroke-width="1"/>`;
+    s+=`<polygon points="${[N,E,S,W2].map(P).join(' ')}" style="fill:var(--iso-top-${fl});stroke:var(--iso-stroke)" stroke-width="1.5"/>`;
     s+=`<line x1="${fv(mNW[0])}" y1="${fv(mNW[1])}" x2="${fv(mSE[0])}" y2="${fv(mSE[1])}" stroke="${FLINE[fl]}" stroke-width=".8"/>`;
     s+=`<line x1="${fv(mNE[0])}" y1="${fv(mNE[1])}" x2="${fv(mSW[0])}" y2="${fv(mSW[1])}" stroke="${FLINE[fl]}" stroke-width=".8"/>`;
   }
@@ -1706,7 +1825,7 @@ function clickSlot(fl,r,c){
   }
   Object.keys(placed).forEach(k=>{if(placed[k]===selBlock){delete placed[k];delete placedRot[k];}});
   const old=placed[sid],oldRot=placedRot[sid];
-  placed[sid]=selBlock;placedRot[sid]=selRot;
+  placed[sid]=selBlock;placedRot[sid]=selRot;justPlaced=sid;
   selBlock=old||null;selRot=old?oldRot||0:0;
   if(old) blockRots[old]=selRot;
   document.getElementById(sid)?.classList.remove('ok','bad');
@@ -1781,24 +1900,25 @@ function sendFeedback(vote){
   fetch(FEEDBACK_URL,{method:'POST',mode:'no-cors',body:params}).catch(()=>{});
 }
 
+const STAT_TONE={'#4cff4c':'ok','#ffaa44':'warn','#ff6666':'err','#d4a855':'info','#a0c0ff':'info'};
 function stat(msg,color='#f0dfc0'){
   const el=document.getElementById('status');
-  el.innerHTML=msg;el.style.color=color;
+  el.innerHTML=msg;el.dataset.tone=STAT_TONE[color]||'neutral';
 }
 
 const SUN_SVG=`<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="currentColor"/><line x1="8" y1="1" x2="8" y2="3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="8" y1="13" x2="8" y2="15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="1" y1="8" x2="3" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="13" y1="8" x2="15" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="3.1" y1="3.1" x2="4.5" y2="4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="11.5" y1="11.5" x2="12.9" y2="12.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="12.9" y1="3.1" x2="11.5" y2="4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="4.5" y1="11.5" x2="3.1" y2="12.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
 const MOON_SVG=`<svg width="16" height="16" viewBox="0 0 16 16"><path d="M12.5 9A5 5 0 0 1 6 2.5c0-.17.01-.34.03-.5A5.5 5.5 0 1 0 13 8.97 5.07 5.07 0 0 1 12.5 9z" fill="currentColor"/></svg>`;
-let theme='dark';
+let theme='light';
 function setTheme(t){
   theme=t;
   document.body.classList.toggle('light',t==='light');
   const btn=document.getElementById('btn-theme');
   if(btn) btn.innerHTML=t==='light'?MOON_SVG:SUN_SVG;
-  localStorage.setItem('bloc-inca-theme',t);
+  try{localStorage.setItem('bloc-inca-theme',t);}catch{}
 }
 function toggleTheme(){setTheme(theme==='dark'?'light':'dark');}
-const _savedTheme=localStorage.getItem('bloc-inca-theme');
-if(_savedTheme) setTheme(_savedTheme);
+let _savedTheme=null;try{_savedTheme=localStorage.getItem('bloc-inca-theme');}catch{}
+setTheme(_savedTheme||'light');
 
 renderPalette();
 applyLang();
