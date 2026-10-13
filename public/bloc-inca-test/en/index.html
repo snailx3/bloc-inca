@@ -871,7 +871,7 @@ function makeLayout(diff='medium'){
     medium:{nf0:[7,8,9], nf1:[2,3],   nf2:[0]},
     hard:  {nf0:[9],     nf1:[3,4],   nf2:[0,1]},
     maitre:{nf0:[9],     nf1:[3,4],   nf2:[1]},
-    extreme:{nf0:[9],   nf1:[4],     nf2:[1,2]},
+    extreme:{nf0:[9],   nf1:[4],     nf2:[1]},  // 2 F2 n'aboutissait jamais ici ; 9+4+2 = mode Lab
     lab:   {nf0:[9],    nf1:[4],     nf2:[2]},
   }[diff]||{nf0:[9],nf1:[3],nf2:[1]};
   const pick=a=>a[0|Math.random()*a.length];
