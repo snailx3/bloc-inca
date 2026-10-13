@@ -376,7 +376,7 @@ footer a:hover{border-color:var(--ink)}
         <option value="hard"   data-i18n="diff_hard">Difficile</option>
         <option value="maitre" data-i18n="diff_maitre">Maître</option>
         <option value="extreme" data-i18n="diff_extreme">Extrême</option>
-        <option value="lab"     data-i18n="diff_lab">Lab (16 blocs)</option>
+        <option value="lab"     data-i18n="diff_lab">Lab (15-16 blocs)</option>
       </select>
     </span>
     <button class="btn primary" onclick="generate()" data-i18n="btn_new">Nouveau niveau</button>
@@ -482,7 +482,7 @@ footer a:hover{border-color:var(--ink)}
 const TRANSLATIONS={
   fr:{
     page_title:'Bloc Inca - Générateur de niveaux',
-    diff_easy:'Facile', diff_medium:'Moyen', diff_hard:'Difficile', diff_maitre:'Maître', diff_extreme:'Extrême', diff_lab:'Lab (16 blocs)',
+    diff_easy:'Facile', diff_medium:'Moyen', diff_hard:'Difficile', diff_maitre:'Maître', diff_extreme:'Extrême', diff_lab:'Lab (15-16 blocs)',
     seed_label:'Seed', seed_btn:'Choisir un seed', extreme_reveal:'Révéler les blocs',
     seed_modal_title:'Choisir un seed', seed_modal_desc:"Entre un seed pour rejouer ou partager un niveau précis.", seed_cancel:'Annuler', seed_ok:'Générer',
     btn_new:'Nouveau niveau', btn_check:'Vérifier', btn_reset:'Réinitialiser', btn_highlight:'Surbrillance indices',
@@ -514,7 +514,7 @@ const TRANSLATIONS={
   },
   en:{
     page_title:'Bloc Inca - Level Generator',
-    diff_easy:'Easy', diff_medium:'Medium', diff_hard:'Hard', diff_maitre:'Master', diff_extreme:'Extreme', diff_lab:'Lab (16 blocks)',
+    diff_easy:'Easy', diff_medium:'Medium', diff_hard:'Hard', diff_maitre:'Master', diff_extreme:'Extreme', diff_lab:'Lab (15-16 blocks)',
     seed_label:'Seed', seed_btn:'Choose seed', extreme_reveal:'Reveal blocks',
     seed_modal_title:'Choose a seed', seed_modal_desc:'Enter a seed to replay or share a specific level.', seed_cancel:'Cancel', seed_ok:'Generate',
     btn_new:'New level', btn_check:'Check', btn_reset:'Reset', btn_highlight:'Highlight clues',
@@ -695,9 +695,13 @@ function pickSubsetNO(n,pool){
 }
 
 // ── ROTATION DES BLOCS ───────────────────────────────────────────────────────
-// Rotation physique = décalage cyclique gauche : chaque 90° avance d'un cran.
-// rot=0 : [0,1,2,3]  rot=1 : [1,2,3,0]  rot=2 : [2,3,0,1]  rot=3 : [3,0,1,2]
-function rotateBlock(c,rot){const r=rot&3;return[c[r%4],c[(r+1)%4],c[(r+2)%4],c[(r+3)%4]];}
+// Cellules [TL=0, TR=1, BL=2, BR=3] → après N×90° horaire :
+// rot=0 : identité   [0,1,2,3]
+// rot=1 : 90° CW     [2,0,3,1]   (BL→TL, TL→TR, BR→BL, TR→BR)
+// rot=2 : 180°       [3,2,1,0]
+// rot=3 : 270° CW    [1,3,0,2]
+const ROT_MAP=[[0,1,2,3],[2,0,3,1],[3,2,1,0],[1,3,0,2]];
+function rotateBlock(c,rot){const m=ROT_MAP[rot&3];return[c[m[0]],c[m[1]],c[m[2]],c[m[3]]];}
 
 // ── DISPOSITION ──────────────────────────────────────────────────────────────
 // Génère des blocs F0 en coordonnées DE TUILES (pas de blocs 2×).
@@ -813,35 +817,48 @@ function pickF1Connected(nf1,validF1,f0){
   return null;
 }
 
+const LAB_SHAPES=[[[[0,0],[0,2],[1,4],[2,2]],[[0,1],[1,3]]],[[[0,0],[2,0],[2,2],[4,1]],[[1,0],[3,1]]],[[[0,1],[2,0],[2,2],[4,0]],[[1,1],[3,0]]],[[[0,1],[2,0],[2,2],[4,2]],[[1,1],[3,2]]],[[[0,2],[0,4],[1,0],[2,2]],[[0,3],[1,1]]],[[[0,2],[1,0],[2,2],[2,4]],[[1,1],[2,3]]],[[[0,2],[1,4],[2,0],[2,2]],[[1,3],[2,1]]],[[[0,2],[2,0],[2,2],[4,1]],[[1,2],[3,1]]],[[[0,0],[2,0],[3,2],[4,0]],[[1,0],[3,1]]],[[[0,2],[1,0],[2,2],[4,2]],[[1,1],[3,2]]],[[[0,3],[2,0],[2,2],[2,4]],[[1,3],[2,1]]],[[[0,0],[0,2],[2,1],[4,1]],[[1,1],[3,1]]],[[[0,0],[1,2],[1,4],[2,0]],[[1,1],[1,3]]],[[[0,1],[2,1],[4,0],[4,2]],[[1,1],[3,1]]],[[[0,4],[1,0],[1,2],[2,4]],[[1,1],[1,3]]]];
+
 function makeLayout(diff='medium'){
   // F1/F2 en coordonnées GLOBALES DE TUILES [P,Q] (1 tuile = BS/2 px).
   // F0 reste en coordonnées de blocs [r,c].
   // Un bloc F1 à [P,Q] repose sur les tuiles F0 à (P,Q),(P,Q+1),(P+1,Q),(P+1,Q+1).
   // Aucune contrainte de grille 3×3 : F2 fonctionne avec n'importe quelle forme.
 
-  // Lab : 4 layouts fixes valides (16 blocs : 9F0 + 4F1 + 3F2).
-  // Rangées décalées : chaque F1 repose sur 1 F0 d'un côté (fournit 2 tuiles) +
-  // 2 F0 de l'autre côté (une tuile chacun) → 4 F1 couvrent 9 F0 distincts.
+  // Lab : 15 blocs (9 F0 + 4 F1 + 2 F2).
+  // Avec 3 F2 entièrement supportés, seule une ligne droite de 4 F1 est possible,
+  // et aucune affectation des vrais blocs ne la résout avec la vraie rotation.
+  // LAB_SHAPES : formes F1/F2 (coords tuiles) résolvables avec les vrais blocs F1/F2,
+  // trouvées par recherche exhaustive ; l'étage 0 est construit au hasard dessous.
   if(diff==='lab'){
-    const labLayouts=[
-      // Horizontal décalé A : top 4 (cols impairs) + bottom 5 (cols pairs)
-      {f0:[[0,1],[0,3],[0,5],[0,7],[2,0],[2,2],[2,4],[2,6],[2,8]],
-       f1:[[1,1],[1,3],[1,5],[1,7]],
-       f2:[[1,2],[1,4],[1,6]]},
-      // Horizontal décalé B : top 5 (cols pairs) + bottom 4 (cols impairs)
-      {f0:[[0,0],[0,2],[0,4],[0,6],[0,8],[2,1],[2,3],[2,5],[2,7]],
-       f1:[[1,1],[1,3],[1,5],[1,7]],
-       f2:[[1,2],[1,4],[1,6]]},
-      // Vertical décalé C : gauche 4 (rows impairs) + droite 5 (rows pairs)
-      {f0:[[1,0],[3,0],[5,0],[7,0],[0,2],[2,2],[4,2],[6,2],[8,2]],
-       f1:[[1,1],[3,1],[5,1],[7,1]],
-       f2:[[2,1],[4,1],[6,1]]},
-      // Vertical décalé D : gauche 5 (rows pairs) + droite 4 (rows impairs)
-      {f0:[[0,0],[2,0],[4,0],[6,0],[8,0],[1,2],[3,2],[5,2],[7,2]],
-       f1:[[1,1],[3,1],[5,1],[7,1]],
-       f2:[[2,1],[4,1],[6,1]]},
-    ];
-    return labLayouts[0|Math.random()*labLayouts.length];
+    const ovl=(a,b)=>Math.abs(a[0]-b[0])<=1&&Math.abs(a[1]-b[1])<=1;
+    const tilesOf=([P,Q])=>[[P,Q],[P,Q+1],[P+1,Q],[P+1,Q+1]];
+    const ADJ=[[-2,-1],[-2,0],[-2,1],[2,-1],[2,0],[2,1],[-1,-2],[0,-2],[1,-2],[-1,2],[0,2],[1,2]];
+    for(let a=0;a<60;a++){
+      const[f1,f2]=LAB_SHAPES[0|Math.random()*LAB_SHAPES.length];
+      // F0 interdit sous une position exacte de F1 ou F2 (couleurs identiques exigées → impossible)
+      const banned=new Set([...f1,...f2].map(p=>p.join()));
+      const free=p=>!banned.has(p.join());
+      const f0=[];let ok=true;
+      // 1. couvrir chaque tuile F1 par un bloc F0
+      for(const t of shuffle(f1.flatMap(tilesOf))){
+        if(f0.some(p=>tilesOf(p).some(q=>q[0]===t[0]&&q[1]===t[1]))) continue;
+        const opts=shuffle([[0,0],[0,-1],[-1,0],[-1,-1]].map(([x,y])=>[t[0]+x,t[1]+y])).filter(p=>free(p)&&!f0.some(q=>ovl(p,q)));
+        if(!opts.length){ok=false;break}
+        f0.push(opts[0]);
+      }
+      if(!ok||f0.length>9) continue;
+      // 2. compléter jusqu'à 9 F0, chacun collé par une arête à un F0 déjà posé
+      for(let g=0;g<300&&f0.length<9;g++){
+        const b=f0[0|Math.random()*f0.length],d=ADJ[0|Math.random()*ADJ.length],p=[b[0]+d[0],b[1]+d[1]];
+        if(free(p)&&!f0.some(q=>ovl(p,q))) f0.push(p);
+      }
+      if(f0.length!==9) continue;
+      const all=[...f0,...f1,...f2],mr=Math.min(...all.map(p=>p[0])),mc=Math.min(...all.map(p=>p[1]));
+      const sh=arr=>arr.map(([x,y])=>[x-mr,y-mc]);
+      return{f0:sh(f0),f1:sh(f1),f2:sh(f2),lab:true};
+    }
+    return null;
   }
 
   const cfg={
@@ -850,7 +867,7 @@ function makeLayout(diff='medium'){
     hard:  {nf0:[9],     nf1:[3,4],   nf2:[0,1]},
     maitre:{nf0:[9],     nf1:[3,4],   nf2:[1]},
     extreme:{nf0:[9],   nf1:[4],     nf2:[1,2]},
-    lab:   {nf0:[9],    nf1:[4],     nf2:[3]},
+    lab:   {nf0:[9],    nf1:[4],     nf2:[2]},
   }[diff]||{nf0:[9],nf1:[3],nf2:[1]};
   const pick=a=>a[0|Math.random()*a.length];
 
@@ -892,7 +909,7 @@ function makeLayout(diff='medium'){
 
     if(diff==='hard'&&nf2===0&&(f1||[]).length<2) continue;
     if(diff==='maitre'&&(f1||[]).length<3) continue;
-    if(diff==='lab'&&((f1||[]).length<4||(f2||[]).length<3)) continue;
+    if(diff==='lab'&&((f1||[]).length<4||(f2||[]).length<2)) continue;
 
     const rs=f0.map(p=>p[0]),cs=f0.map(p=>p[1]);
     const h=Math.max(...rs)-Math.min(...rs)+2,w=Math.max(...cs)-Math.min(...cs)+2;
@@ -959,8 +976,9 @@ function makeAssignment(layout){
     levelFloorBlocks={0:F0,1:[],2:[]};
     return result;
   }
-  if(layout.f2.length>=3){
-    for(let attempt=0;attempt<40;attempt++){
+  if(layout.lab||layout.f2.length>=3){
+    // _tryPhysicalLab est exhaustif : un seul passage suffit pour le Lab
+    for(let attempt=0;attempt<(layout.lab?1:40);attempt++){
       const r=_tryPhysicalLab(layout);
       if(r) return r;
     }
@@ -1925,7 +1943,7 @@ function generate(){
     try{
       do{
         layout=null;solution=null;
-        for(let retry=0;retry<50;retry++){
+        for(let retry=0;retry<(diff==='lab'?250:50);retry++){
           layout=makeLayout(diff);
           if(!layout) continue;
           solution=makeAssignment(layout);
