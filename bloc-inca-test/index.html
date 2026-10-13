@@ -376,7 +376,7 @@ footer a:hover{border-color:var(--ink)}
         <option value="hard"   data-i18n="diff_hard">Difficile</option>
         <option value="maitre" data-i18n="diff_maitre">Maître</option>
         <option value="extreme" data-i18n="diff_extreme">Extrême</option>
-        <option value="lab"     data-i18n="diff_lab">Lab (15-16 blocs)</option>
+        <option value="lab"     data-i18n="diff_lab">Lab (13+ blocs)</option>
       </select>
     </span>
     <button class="btn primary" onclick="generate()" data-i18n="btn_new">Nouveau niveau</button>
@@ -482,7 +482,7 @@ footer a:hover{border-color:var(--ink)}
 const TRANSLATIONS={
   fr:{
     page_title:'Bloc Inca - Générateur de niveaux',
-    diff_easy:'Facile', diff_medium:'Moyen', diff_hard:'Difficile', diff_maitre:'Maître', diff_extreme:'Extrême', diff_lab:'Lab (15-16 blocs)',
+    diff_easy:'Facile', diff_medium:'Moyen', diff_hard:'Difficile', diff_maitre:'Maître', diff_extreme:'Extrême', diff_lab:'Lab (13+ blocs)',
     seed_label:'Seed', seed_btn:'Choisir un seed', extreme_reveal:'Révéler les blocs',
     seed_modal_title:'Choisir un seed', seed_modal_desc:"Entre un seed pour rejouer ou partager un niveau précis.", seed_cancel:'Annuler', seed_ok:'Générer',
     btn_new:'Nouveau niveau', btn_check:'Vérifier', btn_reset:'Réinitialiser', btn_highlight:'Surbrillance indices',
@@ -514,7 +514,7 @@ const TRANSLATIONS={
   },
   en:{
     page_title:'Bloc Inca - Level Generator',
-    diff_easy:'Easy', diff_medium:'Medium', diff_hard:'Hard', diff_maitre:'Master', diff_extreme:'Extreme', diff_lab:'Lab (15-16 blocks)',
+    diff_easy:'Easy', diff_medium:'Medium', diff_hard:'Hard', diff_maitre:'Master', diff_extreme:'Extreme', diff_lab:'Lab (13+ blocks)',
     seed_label:'Seed', seed_btn:'Choose seed', extreme_reveal:'Reveal blocks',
     seed_modal_title:'Choose a seed', seed_modal_desc:'Enter a seed to replay or share a specific level.', seed_cancel:'Cancel', seed_ok:'Generate',
     btn_new:'New level', btn_check:'Check', btn_reset:'Reset', btn_highlight:'Highlight clues',
@@ -825,7 +825,10 @@ function makeLayout(diff='medium'){
   // Un bloc F1 à [P,Q] repose sur les tuiles F0 à (P,Q),(P,Q+1),(P+1,Q),(P+1,Q+1).
   // Aucune contrainte de grille 3×3 : F2 fonctionne avec n'importe quelle forme.
 
-  // Lab : 15 blocs (9 F0 + 4 F1 + 2 F2).
+  // Lab : 13 ou 15 blocs utilisés (4 F1 + 2 F2 + 7 ou 9 F0), les 16 restent affichés.
+  //  - 13 blocs : chaque F0 utilisé est sous un F1 ; 2 F0 de la palette ne servent à rien.
+  //  - 15 blocs : les 9 F0 sont utilisés, certains simplement collés à un autre F0.
+  //  (9 F0 tous sous un F1 avec 2 F2 : aucune solution trouvée ; 8 non plus.)
   // Avec 3 F2 entièrement supportés, seule une ligne droite de 4 F1 est possible,
   // et aucune affectation des vrais blocs ne la résout avec la vraie rotation.
   // LAB_SHAPES : formes F1/F2 (coords tuiles) résolvables avec les vrais blocs F1/F2,
@@ -834,7 +837,8 @@ function makeLayout(diff='medium'){
     const ovl=(a,b)=>Math.abs(a[0]-b[0])<=1&&Math.abs(a[1]-b[1])<=1;
     const tilesOf=([P,Q])=>[[P,Q],[P,Q+1],[P+1,Q],[P+1,Q+1]];
     const ADJ=[[-2,-1],[-2,0],[-2,1],[2,-1],[2,0],[2,1],[-1,-2],[0,-2],[1,-2],[-1,2],[0,2],[1,2]];
-    for(let a=0;a<60;a++){
+    const strict=Math.random()<0.5, nF0=strict?7:9;
+    for(let a=0;a<(strict?150:60);a++){
       const[f1,f2]=LAB_SHAPES[0|Math.random()*LAB_SHAPES.length];
       // F0 interdit sous une position exacte de F1 ou F2 (couleurs identiques exigées → impossible)
       const banned=new Set([...f1,...f2].map(p=>p.join()));
@@ -847,13 +851,14 @@ function makeLayout(diff='medium'){
         if(!opts.length){ok=false;break}
         f0.push(opts[0]);
       }
-      if(!ok||f0.length>9) continue;
-      // 2. compléter jusqu'à 9 F0, chacun collé par une arête à un F0 déjà posé
-      for(let g=0;g<300&&f0.length<9;g++){
+      if(!ok||f0.length>nF0) continue;
+      // 2. compléter jusqu'à nF0, chaque F0 collé par une arête à un F0 déjà posé
+      //    (version 13 blocs : il doit en plus être sous un F1)
+      for(let g=0;g<300&&f0.length<nF0;g++){
         const b=f0[0|Math.random()*f0.length],d=ADJ[0|Math.random()*ADJ.length],p=[b[0]+d[0],b[1]+d[1]];
-        if(free(p)&&!f0.some(q=>ovl(p,q))) f0.push(p);
+        if(free(p)&&!f0.some(q=>ovl(p,q))&&(!strict||f1.some(q=>ovl(p,q)))) f0.push(p);
       }
-      if(f0.length!==9) continue;
+      if(f0.length!==nF0) continue;
       const all=[...f0,...f1,...f2],mr=Math.min(...all.map(p=>p[0])),mc=Math.min(...all.map(p=>p[1]));
       const sh=arr=>arr.map(([x,y])=>[x-mr,y-mc]);
       return{f0:sh(f0),f1:sh(f1),f2:sh(f2),lab:true};
