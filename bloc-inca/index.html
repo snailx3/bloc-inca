@@ -1568,7 +1568,7 @@ function genClues(layout,assignment,difficulty){
   // Phase 2 : rajouter des indices selon la difficulté (comme Sudoku : facile = plus d'indices)
   const prunedSet=new Set(clues);
   const removed=allBefore.filter(cl=>!prunedSet.has(cl));
-  const addFrac={easy:0.80,medium:0.50,hard:0.15,maitre:0,extreme:0,lab:0}[difficulty]??0;
+  const addFrac={easy:0.40,medium:0.20,hard:0.15,maitre:0,extreme:0,lab:0}[difficulty]??0;
   const nAdd=Math.round(removed.length*addFrac);
   if(nAdd>0){
     // Respecter max 2 indices/bloc lors de l'ajout
