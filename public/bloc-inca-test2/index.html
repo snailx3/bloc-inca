@@ -401,7 +401,7 @@ footer a:hover{border-color:var(--ink)}
         <hr>
         <button id="btn-highlight" class="btn-sm" onclick="toggleHighlight()"
           style="display:none;opacity:.4;cursor:not-allowed;pointer-events:none"
-          data-i18n="btn_highlight">Surbrillance indices</button>
+          data-i18n="btn_highlight">Surbrillance règles initiales</button>
       </div>
       <svg id="iso-svg" viewBox="0 0 200 120" width="380" height="228" aria-hidden="true"></svg>
     </div>
@@ -480,7 +480,7 @@ const TRANSLATIONS={
     diff_easy:'Facile', diff_medium:'Moyen', diff_hard:'Difficile', diff_maitre:'Maître', diff_extreme:'Extrême', diff_lab:'Lab (16 blocs)',
     seed_label:'Seed', seed_btn:'Choisir un seed', extreme_reveal:'Révéler les blocs',
     seed_modal_title:'Choisir un seed', seed_modal_desc:"Entre un seed pour rejouer ou partager un niveau précis.", seed_cancel:'Annuler', seed_ok:'Générer',
-    btn_new:'Nouveau niveau', btn_check:'Vérifier', btn_reset:'Réinitialiser', btn_highlight:'Surbrillance indices',
+    btn_new:'Nouveau niveau', btn_check:'Vérifier', btn_reset:'Réinitialiser', btn_highlight:'Surbrillance règles initiales',
     hide_unused:'Masquer les blocs non utilisés',
     hint_label:(n)=>`Indice ${n}/3`, hint_msg:(n)=>`Indice ${n}/3 révélé.`,
     btn_reveal:'Révéler',
@@ -493,7 +493,7 @@ const TRANSLATIONS={
     col_brown:'Marron', col_purple:'Violet', col_lgreen:'Vert clair',
     col_red:'Rouge', col_dgreen:'Vert foncé', col_blue:'Bleu',
     rules_title:'Règles de génération',
-    help:`<div class="rule rule-colors"><div class="li"><div class="ls" style="background:#8B5E3C"></div>Marron</div><div class="li"><div class="ls" style="background:#9B59B6"></div>Violet</div><div class="li"><div class="ls" style="background:#82E0AA"></div>Vert clair</div><div class="li"><div class="ls" style="background:#E74C3C"></div>Rouge</div><div class="li"><div class="ls" style="background:#1E8449"></div>Vert foncé</div><div class="li"><div class="ls" style="background:#2980B9"></div>Bleu</div></div><div class="rule"><strong>Couleur pleine</strong> → couleur exacte de cette cellule</div><div class="rule"><strong>✕</strong> → couleur exclue de cette cellule</div><div class="rule"><strong>Diagonale</strong> → l'une ou l'autre des deux couleurs</div><div class="rule"><strong>A / B / C</strong> → même couleur inconnue sur tous les étages</div><div class="rule"><strong>⊙</strong> → les cellules adjacentes ont la même couleur</div>`,
+    help:`<div class="rule rule-colors"><div class="li"><div class="ls" style="background:#8B5E3C"></div>Marron</div><div class="li"><div class="ls" style="background:#9B59B6"></div>Violet</div><div class="li"><div class="ls" style="background:#82E0AA"></div>Vert clair</div><div class="li"><div class="ls" style="background:#E74C3C"></div>Rouge</div><div class="li"><div class="ls" style="background:#1E8449"></div>Vert foncé</div><div class="li"><div class="ls" style="background:#2980B9"></div>Bleu</div></div><div class="rule"><strong>Couleur pleine</strong> → couleur exacte de cette cellule</div><div class="rule"><strong>Bicolore</strong> → l'une ou l'autre des deux couleurs</div><div class="rule"><strong>✕</strong> → couleur exclue de cette cellule</div><div class="rule"><strong>A / B / C</strong> → même couleur inconnue sur tous les étages</div><div class="rule"><strong>⊙</strong> → les cellules adjacentes ont la même couleur</div>`,
     gen_busy:'Génération du niveau…',
     gen_fail:'Disposition impossible, réessayez.',
     gen_ready:(n,c)=>`Niveau prêt ! Placez les ${n} blocs visibles. ${c} cellules révélées.`,
@@ -512,7 +512,7 @@ const TRANSLATIONS={
     diff_easy:'Easy', diff_medium:'Medium', diff_hard:'Hard', diff_maitre:'Master', diff_extreme:'Extreme', diff_lab:'Lab (16 blocks)',
     seed_label:'Seed', seed_btn:'Choose seed', extreme_reveal:'Reveal blocks',
     seed_modal_title:'Choose a seed', seed_modal_desc:'Enter a seed to replay or share a specific level.', seed_cancel:'Cancel', seed_ok:'Generate',
-    btn_new:'New level', btn_check:'Check', btn_reset:'Reset', btn_highlight:'Highlight clues',
+    btn_new:'New level', btn_check:'Check', btn_reset:'Reset', btn_highlight:'Highlight initial rules',
     hide_unused:'Hide unused blocks',
     hint_label:(n)=>`Hint ${n}/3`, hint_msg:(n)=>`Hint ${n}/3 revealed.`,
     btn_reveal:'Reveal',
@@ -525,7 +525,7 @@ const TRANSLATIONS={
     col_brown:'Brown', col_purple:'Purple', col_lgreen:'Light green',
     col_red:'Red', col_dgreen:'Dark green', col_blue:'Blue',
     rules_title:'Generation Rules',
-    help:`<div class="rule rule-colors"><div class="li"><div class="ls" style="background:#8B5E3C"></div>Brown</div><div class="li"><div class="ls" style="background:#9B59B6"></div>Purple</div><div class="li"><div class="ls" style="background:#82E0AA"></div>Light green</div><div class="li"><div class="ls" style="background:#E74C3C"></div>Red</div><div class="li"><div class="ls" style="background:#1E8449"></div>Dark green</div><div class="li"><div class="ls" style="background:#2980B9"></div>Blue</div></div><div class="rule"><strong>Solid color</strong> → exact color of this cell</div><div class="rule"><strong>✕</strong> → this color is excluded from this cell</div><div class="rule"><strong>Diagonal</strong> → one or the other of two colors</div><div class="rule"><strong>A / B / C</strong> → same unknown color across all floors</div><div class="rule"><strong>⊙</strong> → adjacent cells share the same color</div>`,
+    help:`<div class="rule rule-colors"><div class="li"><div class="ls" style="background:#8B5E3C"></div>Brown</div><div class="li"><div class="ls" style="background:#9B59B6"></div>Purple</div><div class="li"><div class="ls" style="background:#82E0AA"></div>Light green</div><div class="li"><div class="ls" style="background:#E74C3C"></div>Red</div><div class="li"><div class="ls" style="background:#1E8449"></div>Dark green</div><div class="li"><div class="ls" style="background:#2980B9"></div>Blue</div></div><div class="rule"><strong>Solid color</strong> → exact color of this cell</div><div class="rule"><strong>Two-color</strong> → one or the other of two colors</div><div class="rule"><strong>✕</strong> → this color is excluded from this cell</div><div class="rule"><strong>A / B / C</strong> → same unknown color across all floors</div><div class="rule"><strong>⊙</strong> → adjacent cells share the same color</div>`,
     gen_busy:'Generating level…',
     gen_fail:'Layout impossible, try again.',
     gen_ready:(n,c)=>`Ready! Place the ${n} visible blocks. ${c} cells revealed.`,
