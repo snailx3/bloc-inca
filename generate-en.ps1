@@ -1,11 +1,11 @@
 # generate-en.ps1
-# Run from ledoudi/ to regenerate <page>/en/index.html from the FR source <page>/index.html.
+# Run from the repo root to regenerate public/<page>/en/index.html from the FR source public/<page>/index.html.
 # Usage: .\generate-en.ps1                 (bloc-inca-test)
 #        .\generate-en.ps1 -Page bloc-inca
 param([string]$Page = "bloc-inca-test")
 
-$srcPath = "$Page\index.html"
-$dstPath = "$Page\en\index.html"
+$srcPath = "public\$Page\index.html"
+$dstPath = "public\$Page\en\index.html"
 
 $content = [System.IO.File]::ReadAllText($srcPath, [System.Text.Encoding]::UTF8)
 

@@ -15,10 +15,13 @@ The base game only includes 60 challenges: this tool creates new ones on demand,
 ## Project structure
 | Path | Content |
 |---|---|
-| `bloc-inca/` | Production page (FR) + `en/` |
-| `bloc-inca-test/` | Staging version, tested before release |
+| `public/bloc-inca/` | Production page (FR) + `en/` |
+| `public/bloc-inca-test/` | Staging version, tested before release |
 | `generate-en.ps1` | Builds the English page from the French source |
-| `sitemap.xml`, `robots.txt` | SEO |
+| `wrangler.jsonc` | Hosting: Cloudflare Worker serving `public/` on `ledoudi.com/bloc-inca*` |
+
+## Deployment
+Every push to `main` is deployed by Cloudflare Workers Builds. The sitemap and `robots.txt` live in the private repo of the site.
 
 ## Disclaimer
 Unofficial fan project, not affiliated with or endorsed by Djeco. "Bloc Inca" and "Sologic" belong to their owners.

@@ -4,7 +4,7 @@
     {
       "name": "bloc-inca",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["serve", "-l", "3457", "."],
+      "runtimeArgs": ["serve", "-l", "3457", "public"],
       "port": 3457
     }
   ]
