@@ -4,7 +4,7 @@
   "compatibility_date": "2026-10-01",
   "workers_dev": false,
   "preview_urls": false,
-  // Fichiers servis tels quels : public/bloc-inca/ répond sur ledoudi.com/bloc-inca/
+  // Files served as is: public/bloc-inca/ is served on ledoudi.com/bloc-inca/
   "assets": { "directory": "./public" },
   "routes": [{ "pattern": "ledoudi.com/bloc-inca*", "zone_name": "ledoudi.com" }]
 }
